@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>宏观经济研究工作台 · Macro Research Terminal</title>
+<link rel="stylesheet" href="/macro.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="brand-mark">MR</div>
+      <div class="brand-txt">
+        <strong>宏观经济研究工作台</strong>
+        <span>Macro Research Terminal</span>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-view="overview" class="on">概览</button>
+      <button data-view="series">指标库</button>
+      <button data-view="cycle">周期定位</button>
+      <button data-view="signals">研究信号</button>
+      <button data-view="allocation">周期配置</button>
+      <button data-view="cross">宏观—资产</button>
+      <button data-view="index">指数对标</button>
+      <button data-view="dict">数据字典</button>
+      <a href="/backtest" target="_blank" rel="noopener">组合回测 ↗</a>
+    </nav>
+    <div class="statusbar">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">连接中</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============================================================ 概览 -->
+  <section class="view" id="view-overview">
+    <div class="page-head">
+      <div>
+        <h1>经济状态概览</h1>
+        <p>美国宏观核心指标的当前读数与历史位置。全部数值取自 FRED 公开序列，未作插补或外推；不同指标的频率、单位与季调口径不同，横向比较前须先对齐。</p>
+      </div>
+      <div class="page-meta" id="ovMeta">载入中…</div>
+    </div>
+
+    <div class="status-strip" id="ovCards"></div>
+
+    <div class="two-col">
+      <div class="panel" style="margin-bottom:18px">
+        <div class="panel-head">
+          <div>
+            <h2>国债收益率曲线</h2>
+            <div class="sub" id="ovYieldSub">月初观测 · 单位 %</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-box" id="ovYield" style="min-height:210px">
+            <div class="skeleton" style="width:100%;height:190px"></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" style="margin-bottom:18px">
+        <div class="panel-head">
+          <div>
+            <h2>通胀走势</h2>
+            <div class="sub" id="ovInflSub">CPI 同比 · 月初观测 · 单位 %</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-box" id="ovInfl" style="min-height:210px">
+            <div class="skeleton" style="width:100%;height:190px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>指标读数快照</h2>
+          <div class="sub">最新观测值、变动方向与历史分位</div>
+        </div>
+        <div class="toolbar">
+          <input class="inp" id="ovSearch" type="search" placeholder="筛选指标…" style="width:150px">
+          <div class="seg" id="ovFilter">
+            <button class="on" data-g="">全部</button>
+            <button data-g="产出">产出</button>
+            <button data-g="通胀">通胀</button>
+            <button data-g="就业">就业</button>
+            <button data-g="利率与货币">利率</button>
+            <button data-g="房地产与市场">市场</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel-body tight">
+        <div class="tbl-wrap">
+          <table class="tbl" id="ovTable">
+            <thead>
+              <tr>
+                <th style="min-width:230px">指标</th>
+                <th class="num">最新值</th>
+                <th>单位</th>
+                <th class="num">同比 / 变动</th>
+                <th class="num">环比 / 变动</th>
+                <th class="num" style="min-width:120px">历史分位</th>
+                <th class="num">观测日</th>
+              </tr>
+            </thead>
+            <tbody id="ovBody">
+              <tr><td colspan="7" style="padding:26px"><div class="skeleton" style="width:60%"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>口径与限制</h2></div>
+      <div class="panel-body">
+        <ul class="notes" id="ovNotes" style="border-top:0;margin-top:0;padding-top:0"></ul>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>关联工具</h2>
+          <div class="sub">同一套数据与代码，不同研究用途</div>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="two-col">
+          <div>
+            <div class="sec-label">资产配置回测</div>
+            <p style="font-size:12.5px;color:var(--ink2);margin-top:7px">
+              调用 <b>permanent_portfolio.py</b> 的真实回测函数，可自定义任意标的与权重，
+              支持 annual / quarterly / monthly / band 再平衡与交易成本。
+            </p>
+            <p style="margin-top:10px"><a href="/backtest" target="_blank" rel="noopener">打开回测工作台 ↗</a></p>
+          </div>
+          <div>
+            <div class="sec-label">持仓与学习</div>
+            <p style="font-size:12.5px;color:var(--ink2);margin-top:7px">
+              持仓记账、资产配置目标、投资课堂与术语表。数据保存在本机浏览器，
+              可导出 JSON 备份。
+            </p>
+            <p style="margin-top:10px"><a href="/portfolio" target="_blank" rel="noopener">打开持仓工作台 ↗</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 指标库 -->
+  <section class="view" id="view-series" hidden>
+    <div class="page-head">
+      <div>
+        <h1>指标库</h1>
+        <p>逐条查看单个序列的原始观测、派生变动与历史分位。图上的每一次鼠标移动都会给出该期真实观测值。</p>
+      </div>
+      <div class="page-meta" id="srMeta"></div>
+    </div>
+
+    <div class="explorer">
+      <aside class="rail">
+        <div class="rail-head">指标目录</div>
+        <div id="railBody"></div>
+      </aside>
+
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-body">
+          <div class="detail-head">
+            <div>
+              <h2 id="srTitle">请选择指标</h2>
+              <p id="srDesc"></p>
+            </div>
+            <div class="toolbar">
+              <button class="btn" id="srCsv">导出 CSV</button>
+              <button class="btn" id="srRefresh">刷新数据</button>
+            </div>
+          </div>
+
+          <div class="stat-row" id="srStats"></div>
+
+          <div class="toolbar" style="margin-bottom:14px;justify-content:space-between">
+            <div class="seg" id="srMetric">
+              <button class="on" data-m="value">原值</button>
+              <button data-m="yoy">同比 / 变动</button>
+              <button data-m="mom">环比 / 变动</button>
+              <button data-m="percentile">历史分位</button>
+            </div>
+            <div class="seg" id="srRange">
+              <button data-y="5">5 年</button>
+              <button data-y="10" class="on">10 年</button>
+              <button data-y="20">20 年</button>
+              <button data-y="0">全部</button>
+            </div>
+          </div>
+
+          <div class="chart-box" id="srChart" style="min-height:340px">
+            <div class="state"><div class="skeleton" style="width:100%;height:300px"></div></div>
+          </div>
+
+          <ul class="notes" id="srNotes"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 周期定位 -->
+  <section class="view" id="view-cycle" hidden>
+    <div class="page-head">
+      <div>
+        <h1>增长 × 通胀 周期定位</h1>
+        <p>以实际 GDP 环比折年率衡量增长方向、以 CPI 同比衡量通胀水平，把当前经济状态放进四象限。这是描述性定位，不是预测，也不构成投资建议。</p>
+      </div>
+      <div class="page-meta" id="cyMeta"></div>
+    </div>
+
+    <div class="cycle-grid">
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-head">
+          <div>
+            <h2>历史轨迹</h2>
+            <div class="sub">每个点代表一个季度：GDP 取该季增速，CPI 取该季末月同比。深色折线为近 12 个季度路径。GDP 初值约在季末后 1 个月发布，图上按季度标注，不可用于实时择时。</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-box" id="cyScatter" style="min-height:460px">
+            <div class="state"><div class="skeleton" style="width:100%;height:420px"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panel-head"><h2>当前定位</h2></div>
+          <div class="panel-body">
+            <div style="display:flex;align-items:baseline;gap:12px">
+              <div id="cyQuadrant" style="font-size:27px;font-weight:600;letter-spacing:-.01em">—</div>
+              <span class="chip" id="cyChip">—</span>
+            </div>
+            <div style="margin-top:14px;font-size:12.5px;color:var(--ink2);line-height:2" id="cyDetail"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>四象限历史停留</h2>
+              <div class="sub">1948 年至今，按季度计数</div>
+            </div>
+          </div>
+          <div class="panel-body" style="padding:0">
+            <div class="q-legend" id="cyLegend" style="border:0"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>判读方法</h2></div>
+          <div class="panel-body">
+            <ul class="notes" id="cyNotes" style="border-top:0;margin-top:0;padding-top:0"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-top:18px">
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-head"><h2>实际 GDP 环比折年率</h2><span class="sub">%</span></div>
+        <div class="panel-body"><div class="chart-box" id="cyGdp" style="min-height:220px"></div></div>
+      </div>
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-head"><h2>CPI 同比</h2><span class="sub">%</span></div>
+        <div class="panel-body"><div class="chart-box" id="cyCpi" style="min-height:220px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 研究信号 -->
+  <section class="view" id="view-signals" hidden>
+    <div class="page-head">
+      <div>
+        <h1>研究信号</h1>
+        <p>四个有明确金融含义、且由公开序列直接计算的信号：实际利率、Sahm 衰退指标、收益率曲线形态、数据新鲜度。信号是状态描述，不是交易指令。</p>
+      </div>
+      <div class="page-meta" id="sgMeta"></div>
+    </div>
+
+    <div class="status-strip" id="sgCards"></div>
+
+    <div class="two-col">
+      <div class="panel" style="margin-bottom:18px">
+        <div class="panel-head">
+          <div>
+            <h2>10 年期实际利率</h2>
+            <div class="sub">名义收益率 − 盈亏平衡通胀率 · 近 15 年</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-box" id="sgReal" style="min-height:230px">
+            <div class="skeleton" style="width:100%;height:210px"></div>
+          </div>
+          <ul class="notes" id="sgRealNotes"></ul>
+        </div>
+      </div>
+      <div class="panel" style="margin-bottom:18px">
+        <div class="panel-head">
+          <div>
+            <h2>收益率曲线利差</h2>
+            <div class="sub">10Y−3M 与 10Y−2Y · 近 15 年 · 负值即倒挂</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-box" id="sgCurve" style="min-height:230px">
+            <div class="skeleton" style="width:100%;height:210px"></div>
+          </div>
+          <ul class="notes" id="sgCurveNotes"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Sahm 衰退指标</h2>
+          <div class="sub">失业率三个月均值相对过去 12 个月低点的上升幅度 · 触发线 0.50</div>
+        </div>
+        <span class="chip" id="sgSahmChip">—</span>
+      </div>
+      <div class="panel-body">
+        <div class="chart-box" id="sgSahm" style="min-height:230px">
+          <div class="skeleton" style="width:100%;height:210px"></div>
+        </div>
+        <ul class="notes" id="sgSahmNotes"></ul>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel" style="margin-bottom:18px">
+        <div class="panel-head">
+          <div>
+            <h2>历史倒挂区间</h2>
+            <div class="sub">10Y−3M 连续为负的时段 · 最近 8 次</div>
+          </div>
+        </div>
+        <div class="panel-body tight">
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead><tr><th>起始</th><th>结束</th><th class="num">持续月数</th></tr></thead>
+              <tbody id="sgInvBody">
+                <tr><td colspan="3" style="padding:22px"><div class="skeleton" style="width:70%"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="panel" style="margin-bottom:18px">
+        <div class="panel-head">
+          <div>
+            <h2>数据新鲜度</h2>
+            <div class="sub" id="sgFreshSub">相对本表最新观测日</div>
+          </div>
+        </div>
+        <div class="panel-body tight">
+          <div class="tbl-wrap" style="max-height:330px;overflow-y:auto">
+            <table class="tbl">
+              <thead><tr><th>指标</th><th>频率</th><th class="num">观测日</th><th class="num">滞后</th></tr></thead>
+              <tbody id="sgFreshBody">
+                <tr><td colspan="4" style="padding:22px"><div class="skeleton" style="width:70%"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>宏观象限 × 组合表现</h2>
+          <div class="sub" id="sgRegimeSub">永久组合在四种宏观环境下的历史季度表现 · 收益按上一季度象限归类</div>
+        </div>
+      </div>
+      <div class="panel-body tight">
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>象限</th><th class="num">样本季度</th><th class="num">年化收益</th>
+                <th class="num">季均收益</th><th class="num">季度波动</th>
+                <th class="num">胜率</th><th class="num">最差季度</th>
+              </tr>
+            </thead>
+            <tbody id="sgRegimeBody">
+              <tr><td colspan="7" style="padding:22px"><div class="skeleton" style="width:70%"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel-body"><ul class="notes" id="sgRegimeNotes"></ul></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 周期配置 -->
+  <section class="view" id="view-allocation" hidden>
+    <div class="page-head">
+      <div>
+        <h1>经济周期与资产表现</h1>
+        <p>回答一个具体的问题：在当前增长×通胀象限里，历史上哪类资产表现更好。结论是历史统计归因，不预测未来，也不构成投资建议。</p>
+      </div>
+      <div class="page-meta" id="alMeta"></div>
+    </div>
+
+    <div class="panel" style="border-left:3px solid var(--down)">
+      <div class="panel-body" style="padding:13px 18px">
+        <p style="font-size:12.5px;color:var(--ink2);line-height:1.85">
+          <b>这不是资产推荐。</b>下表只是在回答「历史上这个象限里，四类资产的实际收益排序如何」。
+          样本跨越近百年、各象限年代分布不均，历史排序不等于未来规律。任何实际配置都要结合你自己的期限、现金流与风险承受能力。
+        </p>
+      </div>
+    </div>
+
+    <div class="status-strip" id="alCards"></div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 id="alRankTitle">当前象限 · 资产历史排序</h2>
+          <div class="sub" id="alRankSub">按年化收益降序 · 收益按上一季度象限归类</div>
+        </div>
+        <div class="seg" id="alQuad">
+          <button data-q="复苏">复苏</button>
+          <button data-q="过热">过热</button>
+          <button data-q="滞胀">滞胀</button>
+          <button data-q="衰退压力">衰退压力</button>
+        </div>
+      </div>
+      <div class="panel-body tight">
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th class="num" style="min-width:50px">#</th>
+                <th style="min-width:130px">资产</th>
+                <th class="num">样本季度</th>
+                <th class="num">年化收益</th>
+                <th class="num">相对现金</th>
+                <th class="num">年化波动</th>
+                <th class="num">最差季度</th>
+                <th class="num">胜率</th>
+                <th class="num">夏普(现金基准)</th>
+              </tr>
+            </thead>
+            <tbody id="alBody">
+              <tr><td colspan="9" style="padding:26px"><div class="skeleton" style="width:60%"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>四象限完整对照</h2>
+          <div class="sub">每格为该资产在该象限的年化收益 · 点击表头切换上方排名</div>
+        </div>
+      </div>
+      <div class="panel-body tight">
+        <div class="tbl-wrap">
+          <table class="tbl" id="alMatrix">
+            <thead>
+              <tr>
+                <th style="min-width:130px">资产</th>
+                <th class="num" data-q="复苏" style="cursor:pointer">复苏</th>
+                <th class="num" data-q="过热" style="cursor:pointer">过热</th>
+                <th class="num" data-q="滞胀" style="cursor:pointer">滞胀</th>
+                <th class="num" data-q="衰退压力" style="cursor:pointer">衰退压力</th>
+              </tr>
+            </thead>
+            <tbody id="alMatrixBody">
+              <tr><td colspan="5" style="padding:26px"><div class="skeleton" style="width:60%"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>口径与限制</h2></div>
+      <div class="panel-body">
+        <ul class="notes" id="alNotes" style="border-top:0;margin-top:0;padding-top:0"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 宏观—资产 -->
+  <section class="view" id="view-cross" hidden>
+    <div class="page-head">
+      <div>
+        <h1>宏观序列与权益资产的同期相关性</h1>
+        <p>并列使用两个口径不同的权益基准：Shiller 含股息总回报（1871–2023，样本长但不新鲜）与 FRED 标普 500（2016 至今，不含股息但更新到最新）。两者不拼接——系数若差异明显，本身就是结论。</p>
+      </div>
+      <div class="page-meta" id="crMeta"></div>
+    </div>
+
+    <div class="bench-grid" id="crBenches"></div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>相关系数表</h2>
+          <div class="sub">点击任意一行，查看该指标的 5 年滚动相关性</div>
+        </div>
+        <div class="sub">按两基准中较大的绝对系数降序</div>
+      </div>
+      <div class="panel-body tight">
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th style="min-width:190px">宏观指标</th>
+                <th style="min-width:80px">取值方式</th>
+                <th class="num" style="min-width:140px">长样本 · Shiller</th>
+                <th class="num" style="min-width:140px">近样本 · SP500</th>
+                <th style="min-width:96px">稳定性</th>
+                <th class="num" style="min-width:170px">近样本区间</th>
+              </tr>
+            </thead>
+            <tbody id="crBody">
+              <tr><td colspan="6" style="padding:26px"><div class="skeleton" style="width:50%"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 id="crRollTitle">滚动相关性</h2>
+          <div class="sub" id="crRollSub">5 年滚动窗口 · Pearson 相关系数 · 选中表格行后显示</div>
+        </div>
+        <div class="seg" id="crRollBench">
+          <button class="on" data-b="recent">近样本 SP500</button>
+          <button data-b="long">长样本 Shiller</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chart-box" id="crRollChart" style="min-height:250px">
+          <div class="state"><div class="skeleton" style="width:100%;height:220px"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>读这张表时要注意</h2></div>
+      <div class="panel-body">
+        <ul class="notes" id="crNotes" style="border-top:0;margin-top:0;padding-top:0"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 指数对标 -->
+  <section class="view" id="view-index" hidden>
+    <div class="page-head">
+      <div>
+        <h1>A 股与纳斯达克 · 指数对标</h1>
+        <p>把多个指数在同一区间归一化到 100 后叠加，直接看相对表现与排名。价格为各自本币计价的价格指数，不含股息、未换算汇率。</p>
+      </div>
+      <div class="page-meta" id="ixMeta"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>对标设置</h2>
+          <div class="sub">勾选指数 · 选择区间 · 图与排名表同步更新</div>
+        </div>
+        <div class="toolbar">
+          <div class="seg" id="ixRange">
+            <button data-y="0.25">3 月</button>
+            <button data-y="0.5">6 月</button>
+            <button data-y="1" class="on">1 年</button>
+            <button data-y="3">3 年</button>
+            <button data-y="5">5 年</button>
+          </div>
+          <button class="btn" id="ixRefresh">刷新行情</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div id="ixPicker"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>归一化走势</h2>
+          <div class="sub" id="ixChartSub">起点 = 100 · 悬停查看当日各指数水平与相对涨跌</div>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chart-box" id="ixChart" style="min-height:390px">
+          <div class="skeleton" style="width:100%;height:360px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>表现排名</h2>
+          <div class="sub" id="ixRankSub">按区间累计收益降序 · 年化按真实日历跨度</div>
+        </div>
+      </div>
+      <div class="panel-body tight">
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th class="num" style="min-width:50px">#</th>
+                <th style="min-width:170px">指数</th>
+                <th>市场</th>
+                <th class="num">期末收盘</th>
+                <th class="num">区间累计</th>
+                <th class="num">年化</th>
+                <th class="num">年化波动</th>
+                <th class="num">最大回撤</th>
+                <th class="num">夏普(rf=0)</th>
+              </tr>
+            </thead>
+            <tbody id="ixBody">
+              <tr><td colspan="9" style="padding:26px"><div class="skeleton" style="width:60%"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>口径限制</h2></div>
+      <div class="panel-body">
+        <ul class="notes" id="ixNotes" style="border-top:0;margin-top:0;padding-top:0"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 数据字典 -->
+  <section class="view" id="view-dict" hidden>
+    <div class="page-head">
+      <div>
+        <h1>数据字典</h1>
+        <p>本工作台使用的全部序列及其定义。每一项都可点击序列 ID 前往 FRED 原始页面核对。</p>
+      </div>
+      <div class="page-meta" id="dcMeta"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>序列清单</h2>
+          <div class="sub" id="dcSub"></div>
+        </div>
+      </div>
+      <div class="panel-body tight">
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th style="min-width:120px">序列 ID</th>
+                <th style="min-width:150px">名称</th>
+                <th>分组</th>
+                <th>频率</th>
+                <th style="min-width:170px">单位</th>
+                <th style="min-width:300px">口径说明</th>
+              </tr>
+            </thead>
+            <tbody id="dcBody">
+              <tr><td colspan="6" style="padding:26px"><div class="skeleton" style="width:60%"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>来源与再分发</h2></div>
+      <div class="panel-body">
+        <p style="font-size:12.5px;color:var(--ink2);line-height:1.9" id="dcSource"></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <b>宏观经济研究工作台</b> · 数据来源 FRED（Federal Reserve Bank of St. Louis）公开序列，属官方一手统计。
+    所有派生指标（同比、环比、滚动分位、象限定位、相关系数）均由原始观测直接计算，不含插补、外推或估算。
+    本工具用于数据呈现与研究记录，不构成任何投资建议。
+  </div>
+
+</main>
+
+<script src="/macro.js"></script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+version: "3.9"
+
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: research-db
+    environment:
+      POSTGRES_DB: research
+      POSTGRES_USER: research
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U research -d research"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: research-redis
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  data-service:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    container_name: research-data
+    command: uvicorn data_service.app:app --host 0.0.0.0 --port 8001 --workers 2
+    env_file: .env
+    environment:
+      KERNEL_DATA_DIR: /data
+    volumes:
+      - ../.pp_cache:/data/.pp_cache
+      - ./data_volume:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+      timescaledb:
+        condition: service_healthy
+    expose:
+      - "8001"
+
+  compute-service:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    container_name: research-compute
+    command: uvicorn compute_service.app:app --host 0.0.0.0 --port 8002 --workers 2
+    env_file: .env
+    environment:
+      KERNEL_DATA_DIR: /data
+    volumes:
+      - ../.pp_cache:/data/.pp_cache
+      - ./data_volume:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+      timescaledb:
+        condition: service_healthy
+    expose:
+      - "8002"
+
+  worker:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    container_name: research-worker
+    command: python -m worker.tasks
+    env_file: .env
+    environment:
+      KERNEL_DATA_DIR: /data
+    volumes:
+      - ../.pp_cache:/data/.pp_cache
+      - ./data_volume:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+      timescaledb:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    container_name: research-gateway
+    command: uvicorn gateway.app:app --host 0.0.0.0 --port 8000 --workers 2
+    env_file: .env
+    environment:
+      KERNEL_DATA_DIR: /data
+    volumes:
+      - ./data_volume:/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      - data-service
+      - compute-service
+
+volumes:
+  pgdata:
+  redisdata:

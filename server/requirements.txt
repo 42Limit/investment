@@ -1,0 +1,36 @@
+# 研究台微服务版依赖
+
+# Web 框架与 ASGI 服务器
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+gunicorn==23.0.0
+python-multipart==0.0.20
+
+# HTTP 客户端（服务间调用）
+httpx==0.28.1
+
+# 数据校验
+pydantic==2.10.4
+pydantic-settings==2.7.0
+
+# 数据库 ORM 与驱动
+sqlalchemy==2.0.36
+psycopg2-binary==2.9.10
+
+# 缓存与任务队列
+redis==5.2.1
+celery==5.4.0
+
+# 认证
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+
+# 端到端测试
+playwright==1.65.3
+
+# 现有内核依赖
+numpy==2.3.1
+pandas==2.3.0
+akshare==1.20.18
+openpyxl==3.1.5
+xlrd==2.0.2

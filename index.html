@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>投资工作台 · Portfolio Desk</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">P</div>
+      <div class="brand-text">
+        <strong>投资工作台</strong>
+        <span>Portfolio Desk</span>
+      </div>
+    </div>
+    <div class="brand-note">本地优先 · 数据自己说了算</div>
+
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="overview"><i class="ni ni-overview"></i>总览</button>
+      <button class="nav-item" data-view="learn"><i class="ni ni-learn"></i>投资课堂</button>
+      <button class="nav-item" data-view="holdings"><i class="ni ni-holdings"></i>持仓明细</button>
+      <button class="nav-item" data-view="allocation"><i class="ni ni-allocation"></i>资产配置</button>
+      <button class="nav-item" data-view="records"><i class="ni ni-records"></i>记录与流水</button>
+      <button class="nav-item" data-view="settings"><i class="ni ni-settings"></i>数据与设置</button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="side-stat">
+        <span>当前状态</span>
+        <strong id="side-status">演示数据</strong>
+      </div>
+      <p>所有数字都来自你本地录入或演示样本，本站不接入实时行情。</p>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="page-title">总览</h1>
+        <p id="page-sub">一眼看清仓位、盈亏和配置偏差</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="badge badge-demo" id="data-badge">演示数据 · 非真实行情</span>
+        <button class="btn btn-primary" id="btn-snapshot">记一笔快照</button>
+        <button class="btn btn-ghost" id="btn-export">导出</button>
+        <button class="btn btn-ghost" id="btn-import">导入</button>
+        <input type="file" id="file-input" accept="application/json,.json" hidden>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <section class="view active" id="view-overview">
+        <div class="notice" id="demo-notice">
+          <strong>这是演示样本。</strong>
+          <span>标的、价格与历史快照均为虚构演示值，不代表任何真实行情。录入自己的持仓前，请到「数据与设置」一键清空。</span>
+          <button class="notice-link" id="notice-clear">清空演示数据</button>
+        </div>
+
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>资产曲线</h2>
+                <p class="card-sub">按每次记录的快照绘制，记录越多曲线越准</p>
+              </div>
+              <div class="segmented" id="equity-toggle">
+                <button class="seg active" data-mode="chart">图</button>
+                <button class="seg" data-mode="table">表</button>
+              </div>
+            </div>
+            <div id="equity-chart" class="chart-box"></div>
+            <div id="equity-table" class="chart-box" hidden></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>资产配置</h2>
+                <p class="card-sub">按最新市值口径聚合</p>
+              </div>
+            </div>
+            <div class="donut-wrap">
+              <div id="alloc-chart" class="donut"></div>
+              <div id="alloc-legend" class="legend"></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>配置偏离度</h2>
+                <p class="card-sub">实际占比与目标占比的百分点差值，只呈现偏差，不给出买卖指令</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="btn-edit-target">调整目标</button>
+            </div>
+            <div id="rebalance-list"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>最近记录</h2>
+                <p class="card-sub">快照打卡与交易流水</p>
+              </div>
+            </div>
+            <div id="recent-records"></div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>持仓速览</h2>
+              <p class="card-sub">按浮动盈亏排序</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" data-goto="holdings">查看全部</button>
+          </div>
+          <div id="overview-holdings"></div>
+        </section>
+      </section>
+
+      <section class="view" id="view-learn">
+        <div class="notice">
+          <strong>这里教的是判断框架，不是买什么。</strong>
+          <span>每个知识点都配一个能自己动手验证的实验：改参数、看数字、写下结论。指标来自本地历史数据，不是预测，也不是收益承诺。</span>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>学习记分牌</h2>
+              <p class="card-sub">只记录你自己验证过的结论，没有打卡天数压力，也不需要任何人看</p>
+            </div>
+            <span class="badge badge-live" id="learn-score">0 / 6 已验证</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="learn-progress"></div></div>
+          <div id="learn-checkpoints" class="checkpoint-grid"></div>
+          <p class="card-sub" style="margin-top:14px">判据是「能说出 / 能指出 / 能解释」，不是「读完了」。做不到就先去做对应实验，做到了再勾。</p>
+        </div>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>永久投资组合：四种环境，各留一条腿</h2>
+                <p class="card-sub">Harry Browne《Fail-Safe Investing》提出，标准定义为四类资产各 25%</p>
+              </div>
+            </div>
+            <div class="state-grid">
+              <div class="state-card state-prosperity">
+                <div class="state-head">繁荣</div>
+                <div class="state-asset">股票</div>
+                <div class="state-body">企业盈利上行时权益受益。</div>
+                <div class="state-cost">代价：泡沫破裂时回撤大。</div>
+              </div>
+              <div class="state-card state-recession">
+                <div class="state-head">衰退</div>
+                <div class="state-asset">长期国债</div>
+                <div class="state-body">增长放缓、利率下行时长久期债券受益。</div>
+                <div class="state-cost">代价：快速加息时价格会跌。</div>
+              </div>
+              <div class="state-card state-inflation">
+                <div class="state-head">通胀</div>
+                <div class="state-asset">黄金</div>
+                <div class="state-body">购买力下降时，非信用资产受到关注。</div>
+                <div class="state-cost">代价：没有现金流，回报依赖价格变化。</div>
+              </div>
+              <div class="state-card state-deflation">
+                <div class="state-head">通缩</div>
+                <div class="state-asset">现金</div>
+                <div class="state-body">价格下行、名义购买力上升时相对占优。</div>
+                <div class="state-cost">代价：长期被通胀侵蚀。</div>
+              </div>
+            </div>
+            <div class="inline-note">
+              <strong>关键不在四腿，在再平衡。</strong>
+              <p>哪条腿涨得多，权重就超过目标；再平衡把它压回去，把钱挪到权重不足的腿。这一步是机械规则，不是对下一步行情的判断。常见做法：每年至少一次，或任一腿偏离目标超过 10 个百分点（25% 目标即越出 15%～35% 区间）就调。</p>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>它凭什么能工作，又在哪里会失效</h2>
+                <p class="card-sub">先讲代价，再讲好处，否则只是宣传</p>
+              </div>
+            </div>
+            <div class="point-list">
+              <div class="point"><strong>不依赖预测</strong><p>四类环境各有一腿，你不需要判断下一次是哪一种。代价是任何单一环境里，总有三条腿在拖后腿。</p></div>
+              <div class="point"><strong>资金等权不等于风险等权</strong><p>25% 资金放在股票上的风险贡献，远大于 25% 放在现金上。这是永久组合最常被误解的地方。</p></div>
+              <div class="point"><strong>长期可能跑输纯股票</strong><p>在股票长牛里，四分之一现金和黄金会明显拖累。它的卖点是控制回撤和路径，不是每个阶段都赢。</p></div>
+              <div class="point"><strong>再平衡有摩擦</strong><p>现实中有申赎费、价差、税费和到账时间。回测里把费率设成 0，得到的是理论上限。</p></div>
+              <div class="point"><strong>四种环境不是严格互斥</strong><p>滞胀、滞退这类混合状态会让映射变模糊。它是一套思维框架，不是宏观定律。</p></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>组合图鉴</h2>
+              <p class="card-sub">比例是各方法论的定义值，不是本站测算结果；点「套用」会写入本工具的「资产配置」目标</p>
+            </div>
+          </div>
+          <div id="portfolio-gallery" class="gallery"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>策略手册</h2>
+              <p class="card-sub">一条策略写清四件事：规则、为什么、什么时候失效、怎么自己验证</p>
+            </div>
+          </div>
+          <div id="strategy-gallery" class="gallery"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>回测实验室</h2>
+              <p class="card-sub">改权重、换起点、开关再平衡，看指标怎么变。这是课堂里唯一会算出数字的地方</p>
+            </div>
+            <button class="btn btn-primary" id="lab-run">运行实验</button>
+          </div>
+          <div class="lab-controls">
+            <div class="lab-field"><label>历史数据集</label><select class="input" id="lab-dataset">
+              <option value="four">1926-07 起 · 标准四资产</option>
+              <option value="three">1871-01 起 · 三资产变体（无现金腿）</option>
+            </select></div>
+            <div class="lab-field"><label>再平衡</label><select class="input" id="lab-rebalance">
+              <option value="annual">每年一次</option>
+              <option value="quarterly">每季度一次</option>
+              <option value="band">越界即调（阈值）</option>
+              <option value="none">买入后不调</option>
+            </select></div>
+            <div class="lab-field"><label>偏离阈值</label><select class="input" id="lab-band">
+              <option value="0.05">5 个百分点</option>
+              <option value="0.10" selected>10 个百分点</option>
+              <option value="0.15">15 个百分点</option>
+            </select></div>
+            <div class="lab-field"><label>单边费率</label><select class="input" id="lab-fee">
+              <option value="0">0（理论值）</option>
+              <option value="0.001" selected>0.1%</option>
+              <option value="0.003">0.3%</option>
+            </select></div>
+            <div class="lab-field"><label>起始年</label><select class="input" id="lab-start"></select></div>
+            <div class="lab-field"><label>截止年</label><select class="input" id="lab-end"></select></div>
+          </div>
+          <div class="weight-head">目标权重 <span class="sub-cell">填相对数字即可，运行时按比例归一</span></div>
+          <div class="weight-grid" id="lab-weights"></div>
+          <div class="lab-actions">
+            <button class="btn btn-ghost btn-sm" id="lab-equal">恢复等权</button>
+            <button class="btn btn-ghost btn-sm" id="lab-save">保存这次实验</button>
+          </div>
+          <div id="lab-metrics" class="metric-grid"></div>
+          <div id="lab-chart" class="chart-box lab-chart"></div>
+          <div class="grid-2" style="margin-top:16px">
+            <div id="lab-yearly"></div>
+            <div id="lab-note"></div>
+          </div>
+          <div class="inline-note">
+            <strong>数据与口径</strong>
+            <p>股票与长期国债来自 Shiller ie_data，黄金来自 LBMA 定盘价，现金来自 Kenneth French RF；月频、总回报口径、每条序列归一到 100。四资产数据区间 1926-07 至 2023-08，三资产 1871-01 至 2023-08，末端之后没有数据、不做外推。不含管理费、税负与滑点，也不是任何可交易基金的真实净值。前端为同口径简化实现，完整实现见工作目录里的 permanent_portfolio.py 与 long_history.py。</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>我的实验记录</h2>
+              <p class="card-sub">每次点击保存，都会把参数和结果留在这里，只存在本机</p>
+            </div>
+          </div>
+          <div id="lab-records"></div>
+        </section>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-head"><div><h2>回测最容易骗人的地方</h2><p class="card-sub">看到漂亮曲线时，先逐条对照</p></div></div>
+            <div class="point-list">
+              <div class="point"><strong>回测收益普遍偏乐观</strong><p>实盘还要扣费、税、滑点与执行偏差；历史回测的漂亮数字不等于可得收益。</p></div>
+              <div class="point"><strong>起点换一下，结论就换一个</strong><p>1871、1926、1971 不是同一口径：前者是三资产变体，1971 前金价还是官方固定价。</p></div>
+              <div class="point"><strong>数据末端不是今天</strong><p>本数据集到 2023-08 为止。晚于它的年份没有数据，也不能假装推算出来。</p></div>
+              <div class="point"><strong>参数调得越多，越像在背答案</strong><p>样本内拟合度高不代表有效；需要留出没参与调参的时间段做检验。</p></div>
+              <div class="point"><strong>相关性会变</strong><p>股债负相关是历史观察，不是物理定律。压力期里相关性可能一起上升。</p></div>
+              <div class="point"><strong>高相关策略堆在一起不叫分散</strong><p>几条逻辑相同的策略叠加，只是把同一个风险放大了。</p></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><div><h2>术语速查</h2><p class="card-sub">点开看定义，不展开时是一行一个</p></div></div>
+            <div class="glossary">
+              <details><summary>总回报口径</summary><p>把股息、利息再投资计入的价格序列，比只看价格指数更接近真实持有结果。本数据集四条腿都是总回报口径。</p></details>
+              <details><summary>年化收益率 CAGR</summary><p>把整个区间的累计涨幅折算成每年的复合增长率。它依赖起点和终点，换个区间就变。</p></details>
+              <details><summary>年化波动率</summary><p>收益序列标准差按每年期数缩放后的值。月频数据乘根号 12，日频乘根号 252。</p></details>
+              <details><summary>最大回撤</summary><p>从历史最高点到之后最低点的跌幅。它描述最难受的一段路径，不是亏损概率。</p></details>
+              <details><summary>夏普比率</summary><p>超出无风险利率的平均收益除以波动率。本实验室按无风险利率 0 计算，只作横向比较。</p></details>
+              <details><summary>风险平价</summary><p>按风险贡献而不是资金比例分配权重。资金各 25% 的组合，风险贡献往往远不均衡。</p></details>
+              <details><summary>久期</summary><p>债券价格对利率变化的敏感度。久期越长，利率变动带来的价格波动越大。</p></details>
+              <details><summary>样本外测试</summary><p>用没参与调参的数据段检验策略。只在历史数据上把参数调漂亮，不叫验证。</p></details>
+            </div>
+          </section>
+        </div>
+
+        <section class="card doc-card">
+          <h2>资料出处与说明</h2>
+          <p><strong>永久组合定义</strong>：Harry Browne《Fail-Safe Investing》，四类资产各 25%；再平衡边界来自工作目录回测脚本的建模约定，不是书中的硬性数值。</p>
+          <p><strong>股票 / 长期国债</strong>：Shiller ie_data（耶鲁），股票名义总回报由真实总回报乘以 CPI 还原。数据集末端 2023-09 的债券收益缺失，已剔除，实际末端为 2023-08。</p>
+          <p><strong>黄金</strong>：LBMA 定盘价 USD/oz，datasets/gold-prices monthly。<strong>1971 年前为官方固定价</strong>（1934–1971 约 35 美元/盎司），不是自由市场价，该段会低估黄金的分散作用。</p>
+          <p><strong>现金</strong>：Kenneth French 数据图书馆 RF 列，1 个月国库券，起点 1926-07；这解释了为什么标准四资产组合不能从 1871 年开始。</p>
+          <p><strong>全天候配置比例</strong>：来自公开方法论的归纳，属非一手来源，需核实原文。其他组合的比例按各自通用定义填写，无统一定义的已明确标注。</p>
+          <p class="disclaimer"><strong>免责声明</strong>：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。</p>
+        </section>
+      </section>
+
+      <section class="view" id="view-holdings">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>持仓明细</h2>
+              <p class="card-sub">市值 = 数量 × 现价；浮动盈亏 = 市值 − 数量 × 成本价</p>
+            </div>
+            <div class="head-actions">
+              <input class="input input-search" id="holding-search" type="search" placeholder="搜索名称或代码">
+              <button class="btn btn-primary" id="btn-add-holding">新增持仓</button>
+            </div>
+          </div>
+          <div id="holdings-table"></div>
+        </div>
+        <div class="inline-note">
+          <strong>口径说明</strong>
+          <p>本站不拉取行情，现价由你手动维护。费用、分红、汇率与税费均未计入，收益率是未实现的浮动口径，不是实际到手收益。</p>
+        </div>
+      </section>
+
+      <section class="view" id="view-allocation">
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-head">
+              <div><h2>配置结构</h2><p class="card-sub">各类别市值与占比</p></div>
+            </div>
+            <div class="donut-wrap">
+              <div id="alloc-chart-2" class="donut"></div>
+              <div id="alloc-legend-2" class="legend"></div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-head">
+              <div><h2>类别明细</h2><p class="card-sub">含目标占比与偏离百分点</p></div>
+              <button class="btn btn-ghost btn-sm" id="btn-edit-target-2">调整目标</button>
+            </div>
+            <div id="alloc-table"></div>
+          </section>
+        </div>
+        <section class="card">
+          <div class="card-head">
+            <div><h2>类别盈亏</h2><p class="card-sub">按持仓成本汇总，红涨绿跌</p></div>
+          </div>
+          <div id="category-pnl"></div>
+        </section>
+      </section>
+
+      <section class="view" id="view-records">
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-head">
+              <div><h2>快照打卡</h2><p class="card-sub">每天记一次总市值，曲线就是你自己攒出来的</p></div>
+              <button class="btn btn-primary btn-sm" id="btn-snapshot-2">记一笔</button>
+            </div>
+            <div id="snapshot-table"></div>
+          </section>
+          <section class="card">
+            <div class="card-head">
+              <div><h2>交易流水</h2><p class="card-sub">仅作记录，不自动改动持仓数量</p></div>
+              <button class="btn btn-ghost btn-sm" id="btn-add-trade">新增流水</button>
+            </div>
+            <div id="trade-table"></div>
+          </section>
+        </div>
+        <div class="inline-note">
+          <strong>为什么是打卡，不是预测</strong>
+          <p>净值曲线只反映已经记录下来的历史点，不推算、不补齐、不预测缺失日期。漏记的日子就空着，这比一条看起来很顺的假曲线有用。</p>
+        </div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-head"><div><h2>数据管理</h2><p class="card-sub">数据只保存在这台设备的浏览器里</p></div></div>
+            <div class="setting-rows">
+              <div class="setting-row">
+                <div><strong>载入演示样本</strong><p>用虚构标的填充完整界面，方便先看功能</p></div>
+                <button class="btn btn-ghost" id="btn-load-demo">载入</button>
+              </div>
+              <div class="setting-row">
+                <div><strong>清空全部数据</strong><p>删除持仓、快照、流水，从空白开始</p></div>
+                <button class="btn btn-danger-ghost" id="btn-clear">清空</button>
+              </div>
+              <div class="setting-row">
+                <div><strong>导出备份</strong><p>下载 JSON 文件，含全部录入内容</p></div>
+                <button class="btn btn-ghost" id="btn-export-2">导出</button>
+              </div>
+              <div class="setting-row">
+                <div><strong>导入备份</strong><p>从 JSON 文件恢复，会覆盖当前数据</p></div>
+                <button class="btn btn-ghost" id="btn-import-2">导入</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><div><h2>目标配置</h2><p class="card-sub">各类别目标占比，合计可以不是 100%，按填写值归一展示</p></div></div>
+            <div id="target-summary"></div>
+            <button class="btn btn-ghost btn-sm" id="btn-edit-target-3">编辑目标占比</button>
+          </section>
+        </div>
+
+        <section class="card doc-card">
+          <h2>数据说明</h2>
+          <p><strong>数据来源</strong>：本站不接入任何行情接口。所有持仓价格、数量、成本、快照与流水均由使用者手动录入，或来自明确标注的虚构演示样本。页面上的数字不构成对任何真实证券的描述。</p>
+          <p><strong>计算口径</strong>：市值 = 数量 × 现价；成本 = 数量 × 成本价；浮动盈亏 = 市值 − 成本；收益率 = 浮动盈亏 ÷ 成本。快照曲线的相邻差值只是两个记录点的差额，不等于当日盈亏，因为期间可能有出入金。</p>
+          <p><strong>隐私</strong>：数据存在浏览器 localStorage，不上传服务器。清除浏览器数据会一并删除，请自行导出备份。</p>
+          <p class="disclaimer"><strong>免责声明</strong>：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。</p>
+        </section>
+      </section>
+
+    </main>
+    <footer class="footnote">投资工作台 · 本地优先的持仓与收益记录工具 · 不提供实时行情与投资建议</footer>
+  </div>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast" class="toast" hidden></div>
+<script src="app.js"></script>
+<script src="backtest-data.js"></script>
+<script src="learn.js"></script>
+</body>
+</html>

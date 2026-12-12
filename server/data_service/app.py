@@ -1,0 +1,186 @@
+"""data-service：行情与宏观数据服务。
+
+职责：取数、缓存、数据新鲜度；不跑回测。
+现有 macro_data.py / index_data.py 作为内核原样复用。
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Any
+
+# 支持从任意工作目录启动：把 server/ 与项目根都加入 sys.path
+SERVER_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = SERVER_DIR.parent
+for p in (str(SERVER_DIR), str(ROOT_DIR)):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+from fastapi import FastAPI, HTTPException, Query  # noqa: E402
+
+from shared.cache import cache  # noqa: E402
+from shared.config import settings, kernel_base  # noqa: E402
+from shared.db import PricePoint, get_session, init_db  # noqa: E402
+from shared.kernel import load_index, load_macro  # noqa: E402
+
+# 本地开发各服务独立 DB 文件
+if settings.data_db_url:
+    settings.database_url = settings.data_db_url
+
+app = FastAPI(title="Data Service", version="1.0.0")
+load_macro()  # 触发内核基址重定向
+load_index()
+
+
+@app.on_event("startup")
+def on_startup() -> None:
+    init_db()
+
+
+@app.get("/health")
+def health() -> dict[str, Any]:
+    return {
+        "ok": True, "service": "data",
+        "cache": cache.backend, "data_dir": str(kernel_base()),
+    }
+
+
+@app.get("/macro/catalog")
+def macro_catalog() -> dict[str, Any]:
+    key = "macro:catalog"
+    hit = cache.get(key)
+    if hit:
+        return hit
+    data = load_macro().catalog()
+    cache.set(key, data, settings.cache_ttl_macro)
+    return data
+
+
+@app.get("/macro/overview")
+def macro_overview(force: bool = False) -> dict[str, Any]:
+    key = "macro:overview"
+    if not force:
+        hit = cache.get(key)
+        if hit:
+            return hit
+    data = load_macro().overview()
+    cache.set(key, data, settings.cache_ttl_macro)
+    return data
+
+
+@app.get("/macro/cycle")
+def macro_cycle(force: bool = False) -> dict[str, Any]:
+    key = "macro:cycle"
+    if not force:
+        hit = cache.get(key)
+        if hit:
+            return hit
+    data = load_macro().cycle_snapshot()
+    cache.set(key, data, settings.cache_ttl_macro)
+    return data
+
+
+@app.get("/macro/dashboard")
+def macro_dashboard(years: int = Query(15, ge=1, le=50)) -> dict[str, Any]:
+    key = f"macro:dashboard:{years}"
+    hit = cache.get(key)
+    if hit:
+        return hit
+    data = load_macro().dashboard_series(years)
+    cache.set(key, data, settings.cache_ttl_macro)
+    return data
+
+
+@app.get("/macro/signals")
+def macro_signals(force: bool = False) -> dict[str, Any]:
+    key = "macro:signals"
+    if not force:
+        hit = cache.get(key)
+        if hit:
+            return hit
+    data = load_macro().signals()
+    cache.set(key, data, settings.cache_ttl_macro)
+    return data
+
+
+@app.get("/macro/regimes")
+def macro_regimes() -> dict[str, Any]:
+    key = "macro:regimes"
+    hit = cache.get(key)
+    if hit:
+        return hit
+    data = load_macro().regime_returns()
+    cache.set(key, data, settings.cache_ttl_macro)
+    return data
+
+
+@app.get("/macro/asset-quadrant")
+def macro_asset_quadrant() -> dict[str, Any]:
+    key = "macro:asset-quadrant"
+    hit = cache.get(key)
+    if hit:
+        return hit
+    data = load_macro().asset_by_quadrant()
+    cache.set(key, data, settings.cache_ttl_macro)
+    return data
+
+
+@app.get("/macro/compare")
+def macro_compare() -> dict[str, Any]:
+    key = "macro:compare"
+    hit = cache.get(key)
+    if hit:
+        return hit
+    data = load_macro().macro_asset_compare()
+    cache.set(key, data, settings.cache_ttl_macro)
+    return data
+
+
+@app.get("/macro/series")
+def macro_series(id: str = Query(..., min_length=1), start: str | None = None,
+                 end: str | None = None) -> dict[str, Any]:
+    try:
+        return load_macro().series_payload(id, start=start, end=end)
+    except Exception as exc:
+        raise HTTPException(400, f"{type(exc).__name__}: {exc}")
+
+
+@app.get("/index/catalog")
+def index_catalog() -> dict[str, Any]:
+    key = "index:catalog"
+    hit = cache.get(key)
+    if hit:
+        return hit
+    data = load_index().catalog()
+    cache.set(key, data, settings.cache_ttl_market)
+    return data
+
+
+@app.get("/index/compare")
+def index_compare(ids: str = Query(..., min_length=1), years: float = Query(1.0, gt=0, le=60)) -> dict[str, Any]:
+    parsed = [x.strip() for x in ids.split(",") if x.strip()]
+    key = f"index:compare:{','.join(parsed)}:{years}"
+    hit = cache.get(key)
+    if hit:
+        return hit
+    try:
+        data = load_index().compare(parsed, years=years)
+    except Exception as exc:
+        raise HTTPException(400, f"{type(exc).__name__}: {exc}")
+    cache.set(key, data, settings.cache_ttl_market)
+    return data
+
+
+@app.post("/cache/clear")
+def clear_cache(prefix: str = "") -> dict[str, Any]:
+    """按前缀清缓存。生产应加鉴权（由网关统一处理）。"""
+    if cache._client and prefix:
+        try:
+            keys = cache._client.keys(f"{prefix}*")
+            if keys:
+                cache._client.delete(*keys)
+        except Exception:
+            pass
+    for k in [k for k in cache._local if not prefix or k.startswith(prefix)]:
+        cache._local.pop(k, None)
+    return {"ok": True, "cleared": prefix or "all"}

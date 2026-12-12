@@ -1,0 +1,33 @@
+# 真实密钥与本地配置（模板 .env.example 要提交）
+server/.env
+
+# Python 运行时
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 测试临时产物
+*.db
+*.db-journal
+server/e2e/*.log
+.playwright-cli/
+
+# 手工备份文件（已由 Git 承担版本管理，不应再进仓库）
+*.bak
+*.bak2
+*.bak.*
+
+# 无关工具与助手工作记录
+.workbuddy-ai/
+vpn-bridge/
+
+# 编辑器
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# 说明：.pp_cache/ 故意提交。它是离线回测与 CI 测试的数据基础，
+# 其中 classic / 行情 CSV 是测试可重复运行的前提；体积约 5.5MB。
