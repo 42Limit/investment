@@ -17,7 +17,7 @@ SUITES = [
     ("内核自检（41）", ROOT / "test_permanent_portfolio.py", ROOT),
     ("微服务单测（21）", SERVER / "test_microservices.py", SERVER),
     ("Playwright 接口（10）", SERVER / "e2e" / "test_api_playwright.py", SERVER),
-    ("Playwright UI（11）", SERVER / "e2e" / "test_ui_playwright.py", SERVER),
+    ("Playwright UI（12）", SERVER / "e2e" / "test_ui_playwright.py", SERVER),
 ]
 
 

@@ -33,6 +33,8 @@ if settings.environment == "production":
         raise RuntimeError("生产环境必须替换 .env 中的 SECRET_KEY 与 API_KEY")
 
 # ---- 鉴权：API Key（生产改用 JWT / OAuth2 也可在此替换） -------------------
+# 研究台的所有接口对登录用户只读，前端不带 API Key，
+# 因此 GET 类接口公开；写操作（回测提交、缓存清除）才要求鉴权。
 PUBLIC_PATHS = {"/", "/health", "/index.html", "/macro_ui.html", "/backtest", "/portfolio"}
 
 
@@ -42,6 +44,14 @@ def _authorized(request: Request) -> bool:
     path = request.url.path
     if path in PUBLIC_PATHS or path.startswith("/static/"):
         return True
+    # 读取类接口公开（宏观、指数、任务查询、元数据）
+    if request.method == "GET" and (
+        path.startswith("/api/macro/") or path.startswith("/api/index/")
+        or path.startswith("/api/data/") or path.startswith("/api/compute/tasks")
+        or path in ("/api/meta", "/api/health")
+    ):
+        return True
+    # 写操作要 API Key
     key = request.headers.get("X-API-Key") or request.query_params.get("api_key")
     return bool(key and key == settings.api_key)
 

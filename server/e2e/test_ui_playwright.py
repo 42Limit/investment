@@ -160,6 +160,27 @@ def test_backtest_runs_and_renders_report():
     assert_no_js_errors()
 
 
+def test_api_key_injected_into_post():
+    """URL 带 api_key 时，回测 POST 应带上 X-API-Key 请求头。"""
+    page = new_page()
+    seen: list[str] = []
+
+    def capture(route):
+        seen.append(route.request.headers.get("x-api-key", ""))
+        route.continue_()
+
+    page.route("**/api/backtest", capture)
+    goto("/backtest?api_key=test-key-123")
+    page.locator("#source").select_option("sina")
+    page.locator("#start").fill("2026-10-31")
+    page.locator("#end").fill("2026-11-20")
+    page.locator('label.check:has-text("offline") input').check()
+    page.locator("#run").click()
+    page.wait_for_timeout(1500)
+    assert seen and seen[0] == "test-key-123", seen
+    assert_no_js_errors()
+
+
 def test_backtest_error_has_copy_button():
     """非法参数触发错误提示，且带复制按钮。"""
     page = new_page()
@@ -194,6 +215,7 @@ CASES = [
     ("weight_sum", test_weight_sum_updates),
     ("preset_fills", test_preset_fills_holdings),
     ("backtest_runs", test_backtest_runs_and_renders_report),
+    ("api_key_injected", test_api_key_injected_into_post),
     ("error_copy_button", test_backtest_error_has_copy_button),
     ("portfolio_loads", test_portfolio_page_loads),
 ]

@@ -595,10 +595,20 @@ footer b{color:var(--ink2)}
       use_cache:$('use_cache').checked,offline:$('offline').checked,refresh:$('refresh').checked};
   }
 
+  // API Key：生产网关要求写操作带 key。从 URL ?api_key= 读取并存到 localStorage，
+  // 之后刷新页面也保留；本地开发（development）网关不检查，这里为空也无妨。
+  function apiKey(){
+    var fromUrl=new URLSearchParams(location.search).get('api_key');
+    if(fromUrl){localStorage.setItem('research_api_key',fromUrl);return fromUrl;}
+    return localStorage.getItem('research_api_key')||'';
+  }
+
   function run(){
     var btn=$('run');btn.disabled=true;btn.innerHTML='<span class="spin"></span>正在调用真实函数…';
     $('error').hidden=true;$('status').textContent='正在运行回测…';
-    fetch('/api/backtest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(collect())})
+    var headers={'Content-Type':'application/json'};
+    var key=apiKey();if(key)headers['X-API-Key']=key;
+    fetch('/api/backtest',{method:'POST',headers:headers,body:JSON.stringify(collect())})
       .then(function(r){return r.json().then(function(d){return {http:r.ok,data:d};});})
       .then(function(res){
         if(!res.data.ok||!res.http)throw new Error(res.data.error||('HTTP '+res.http));
