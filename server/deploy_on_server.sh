@@ -68,11 +68,10 @@ fi
 
 echo ""
 echo "==> 部署完成"
-API_KEY_VALUE=$(grep -E '^API_KEY=' server/.env | head -1 | cut -d= -f2-)
-IP=$(hostname -I 2>/dev/null | awk '{print $1}')
-[ -z "$IP" ] && IP="服务器IP"
-echo "  研究台：  http://$IP:8000/"
-echo "  回测页：  http://$IP:8000/backtest?api_key=$API_KEY_VALUE"
+API_KEY_VALUE=$(grep -E '^API_KEY=' .env | head -1 | cut -d= -f2-)
+echo "  研究台：  http://<公网IP>:8000/"
+echo "  回测页：  http://<公网IP>:8000/backtest?api_key=$API_KEY_VALUE"
+echo "  （公网 IP 在云厂商控制台查看，不要用 hostname -I 的内网地址）"
 echo ""
 echo "  回测是写操作，需要在 URL 里带 api_key（上面地址已拼好，收藏它即可）。"
 echo "  查看状态：cd server && docker compose ps"
