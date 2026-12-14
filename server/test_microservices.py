@@ -273,6 +273,11 @@ def test_gateway_auth_required_in_production():
         # 鉴权通过后转发会失败（无真实后端），但绝不能是 401
         assert r.status_code != 401
         assert c.get("/").status_code == 200, "静态页应无需鉴权"
+        # 样式与脚本必须公开，否则浏览器拿到 HTML 却渲染成纯文字
+        for asset in ("/macro.css", "/macro.js", "/app.js", "/styles.css"):
+            resp = c.get(asset)
+            assert resp.status_code != 401, f"{asset} 不该要求鉴权"
+            assert resp.status_code == 200, f"{asset} 应能取到"
     finally:
         settings.environment, settings.api_key = old_env, old_key
 

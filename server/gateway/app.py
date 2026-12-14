@@ -44,6 +44,9 @@ def _authorized(request: Request) -> bool:
     path = request.url.path
     if path in PUBLIC_PATHS or path.startswith("/static/"):
         return True
+    # 静态资源在根路径（/macro.css、/app.js 等），必须公开，否则页面没样式
+    if path.endswith((".css", ".js", ".ico", ".png", ".svg", ".woff", ".woff2")):
+        return True
     # 读取类接口公开（宏观、指数、任务查询、元数据）
     if request.method == "GET" and (
         path.startswith("/api/macro/") or path.startswith("/api/index/")
