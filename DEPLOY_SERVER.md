@@ -28,41 +28,27 @@ tar -xzf ~/investment-deploy.tar.gz
 cd ~/investment
 ```
 
-## 三、改密钥
-
-复制配置模板：
-
-```
-cp server/.env.example server/.env
-```
-
-必须修改这三个值，其余保持默认即可：
-
-**SECRET_KEY** — 用 `openssl rand -hex 24` 生成一串随机值填入。
-
-**API_KEY** — 同样生成一串随机值。前端回测要带这个 key，部署脚本最后会把拼好的访问地址打印出来。
-
-**POSTGRES_PASSWORD** — 数据库密码，随便设一个强密码。
-
-编辑命令：`nano server/.env`。改完保存退出。
-
-## 四、一键部署
+## 三、一键部署
 
 ```
 bash server/deploy_on_server.sh
 ```
 
-脚本会检查 Docker、检查密钥是否还是占位符、构建镜像、启动六个容器、等待网关就绪，最后打印访问地址。
+你不需要手动设置任何密码。
 
-如果密钥没改，脚本会直接退出并告诉你哪些还是占位符——这是故意的，防止带着默认密钥上线。
+脚本会检查 Docker，然后自动生成 `SECRET_KEY`、`API_KEY`、`POSTGRES_PASSWORD` 三个随机串写进 `server/.env`，同时同步更新 `DATABASE_URL` 里内嵌的数据库密码（这里必须用同一个密码，否则应用连不上数据库）。随后构建镜像、启动六个容器、等待网关就绪，最后打印带 api_key 的访问地址。
 
-## 五、验证
+生成的值会打印在屏幕上，其中 API_KEY 就是回测页网址里那一串，记下来。
 
-脚本打印的地址分两个：
+整个 `.env` 都保存在服务器上，不要再传到别处。
+
+## 四、验证
+
+脚本结束时打印两个地址：
 
 **研究台** `http://服务器IP:8000/` — 直接打开，能看到宏观数据和周期定位。
 
-**回测页** `http://服务器IP:8000/backtest?api_key=你设的key` — 注意 URL 里带 api_key，收藏这个完整地址。回测是写操作，网关要求鉴权，前端会自动把这个 key 存到浏览器 localStorage，之后刷新页面也保留。
+**回测页** `http://服务器IP:8000/backtest?api_key=一串字符` — 注意 URL 里带 api_key，收藏这个完整地址。回测是写操作，网关要求鉴权，前端会自动把这个 key 存到浏览器 localStorage，之后刷新页面也保留。
 
 其他检查命令：
 
@@ -73,7 +59,7 @@ docker compose logs -f     # 看实时日志
 docker compose restart     # 重启全部服务
 ```
 
-## 六、防火墙
+## 五、防火墙
 
 只对外开放 **8000** 端口。数据库 5432 和 Redis 6379 已经配置成只在 Docker 内部网络暴露，不需要也不应该对外开放。
 
@@ -83,15 +69,15 @@ docker compose restart     # 重启全部服务
 sudo ufw allow 8000/tcp
 ```
 
-## 七、数据与升级
+## 六、数据与升级
 
 行情缓存数据在 `.pp_cache/`（随包附带），数据库在 Docker 卷 `pgdata`，Redis 数据在 `redisdata`。这两个卷独立于容器，升级或重建容器不会丢数据。
 
 升级流程：上传新包解压到新目录、改好 .env、停旧服务、起新服务。数据卷名字不变，所以数据库内容会保留。
 
-## 八、常见问题
+## 七、常见问题
 
-**容器反复重启** — 大概率是 .env 密钥还是占位符，网关启动检查会拒绝。看日志：`docker compose logs gateway`。
+**容器反复重启** — 先看日志 `docker compose logs gateway`。常见原因是端口被占用，或内存不足导致数据库启动失败。密钥已由脚本自动生成，不用再手动改。
 
 **回测报 401** — 访问地址没带 api_key。用 `http://服务器IP:8000/backtest?api_key=你设的key` 重新打开一次，前端会记住。
 
