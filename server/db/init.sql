@@ -1,5 +1,14 @@
--- TimescaleDB 初始化脚本：建表 + hypertable 转换
-CREATE EXTENSION IF NOT EXISTS timescaledb;
+-- 数据库初始化：建表。
+-- 用 postgres:16-alpine 时无 timescaledb 扩展，建表照常进行；
+-- 若换回 TimescaleDB 镜像，下面的 DO 块会自动启用扩展并转 hypertable。
+DO $$
+BEGIN
+    BEGIN
+        CREATE EXTENSION IF NOT EXISTS timescaledb;
+    EXCEPTION WHEN OTHERS THEN
+        RAISE NOTICE '跳过 timescaledb 扩展：%', SQLERRM;
+    END;
+END $$;
 
 CREATE TABLE IF NOT EXISTS task_records (
     id VARCHAR(64) PRIMARY KEY,

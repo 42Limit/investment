@@ -57,9 +57,10 @@ class TaskRecord(Base):
 
 
 class PricePoint(Base):
-    """时序行情缓存：series_id + 日期唯一。
+    """行情缓存点：series_id + 日期。
 
-    生产环境 TimescaleDB 会把这张表转成 hypertable，按 time 分区。
+    默认用 postgres:16-alpine；若换 TimescaleDB 镜像，init.sql 会把它转成 hypertable。
+    目前这张表只定义未写入，实际行情缓存在 .pp_cache 与 Redis。
     """
 
     __tablename__ = "price_points"
