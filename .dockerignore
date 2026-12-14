@@ -1,0 +1,10 @@
+.git
+.workbuddy-ai
+dist
+vpn-bridge
+vpn-bridge.zip
+*.bak
+*.bak2
+__pycache__
+*.pyc
+*.db

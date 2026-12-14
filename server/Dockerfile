@@ -1,8 +1,5 @@
-"""所有服务共用同一镜像，通过 CMD 区分角色。
-
-构建上下文是项目根目录，这样现有计算内核（permanent_portfolio 等）
-和静态前端都会被打进镜像；数据目录用 volume 单独挂载。
-"""
+# 所有服务共用同一镜像，通过 command 区分角色。
+# 构建上下文是项目根目录，计算内核与静态前端都会被打进镜像。
 FROM python:3.13-slim
 
 ENV PYTHONUNBUFFERED=1 \
