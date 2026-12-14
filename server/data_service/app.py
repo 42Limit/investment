@@ -171,6 +171,27 @@ def index_compare(ids: str = Query(..., min_length=1), years: float = Query(1.0,
     return data
 
 
+@app.post("/macro/refresh")
+def refresh_macro() -> dict[str, Any]:
+    """强制从 FRED 重新拉取全部宏观序列，覆盖本地缓存。
+
+    部署后默认用的是打包时带的旧缓存，调用本接口刷成最新。
+    单个指标失败不阻断整体，失败项单独列出。
+    """
+    import macro_data as md
+    ok, failed = [], []
+    for sid in md.INDICATORS:
+        try:
+            s = md.fetch(sid, refresh=True)
+            ok.append({"id": sid, "rows": len(s), "end": str(s.index[-1].date())})
+        except Exception as exc:
+            failed.append({"id": sid, "error": f"{type(exc).__name__}: {exc}"})
+    # 数据文件变了，内存里的派生缓存要清掉
+    for k in [k for k in cache._local if k.startswith("macro:")]:
+        cache._local.pop(k, None)
+    return {"ok": True, "refreshed": len(ok), "failed": failed, "items": ok}
+
+
 @app.post("/cache/clear")
 def clear_cache(prefix: str = "") -> dict[str, Any]:
     """按前缀清缓存。生产应加鉴权（由网关统一处理）。"""

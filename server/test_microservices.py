@@ -140,6 +140,38 @@ def test_data_service_cache_clear():
     assert cache.get("macro:unit-test") is None
 
 
+def test_data_macro_refresh_forces_fetch_and_reports_failures():
+    """刷新接口应强制重拉全部指标，单个失败不阻断，且清掉派生缓存。"""
+    import pandas as pd
+    import macro_data as md
+
+    called: list[tuple[str, bool]] = []
+
+    def fake_fetch(sid, *, refresh=False):
+        called.append((sid, refresh))
+        if sid == "BADID":
+            raise RuntimeError("stub failure")
+        idx = pd.date_range("2026-01-01", periods=3, freq="D")
+        return pd.Series([1.0, 2.0, 3.0], index=idx, name=sid)
+
+    original_fetch = md.fetch
+    original_indicators = md.INDICATORS
+    md.fetch = fake_fetch
+    md.INDICATORS = {"GOOD": {}, "BADID": {}}
+    cache.set("macro:overview", {"stale": True}, ttl=60)
+    try:
+        r = TestClient(data_app.app).post("/macro/refresh")
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["refreshed"] == 1
+        assert body["failed"][0]["id"] == "BADID"
+        assert all(refresh is True for _, refresh in called)
+        assert cache.get("macro:overview") is None, "刷新后派生缓存应清除"
+    finally:
+        md.fetch = original_fetch
+        md.INDICATORS = original_indicators
+
+
 # --------------------------------------------------------------------------- #
 # 3. compute-service
 # --------------------------------------------------------------------------- #

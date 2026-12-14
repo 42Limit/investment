@@ -87,6 +87,7 @@ _buckets: dict[str, deque[float]] = defaultdict(deque)
 ROUTES: dict[str, tuple[str, str]] = {
     # data-service
     "macro:catalog": ("GET", "data"),
+    "macro:refresh": ("POST", "data"),
     "macro:overview": ("GET", "data"),
     "macro:cycle": ("GET", "data"),
     "macro:dashboard": ("GET", "data"),
