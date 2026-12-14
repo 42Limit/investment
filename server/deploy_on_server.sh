@@ -24,13 +24,28 @@ if [ ! -f server/.env ]; then
   echo "已由 .env.example 生成 server/.env"
 fi
 
-# 检查占位符：生产环境不能带着默认密钥上线
-if grep -qE '^(SECRET_KEY|API_KEY|POSTGRES_PASSWORD)=change-this' server/.env; then
-  echo ""
-  echo "!! server/.env 里还有未替换的占位符密钥："
-  grep -nE '^(SECRET_KEY|API_KEY|POSTGRES_PASSWORD)=change-this' server/.env
-  echo "请先编辑 server/.env 替换这些值，再重新运行本脚本。"
-  echo "生成随机密钥可用：openssl rand -hex 24"
+# 自动生成密钥：把占位符换成随机串，无需手工编辑。
+# 注意 DATABASE_URL 里内嵌了同一个数据库密码，必须同步替换，否则应用连不上库。
+if grep -q 'change-this' server/.env; then
+  echo "==> 检测到占位符，自动生成密钥并写入 server/.env"
+  SECRET=$(openssl rand -hex 24)
+  AKEY=$(openssl rand -hex 24)
+  DBPASS=$(openssl rand -hex 24)
+  sed -i \
+    -e "s|^SECRET_KEY=.*|SECRET_KEY=$SECRET|" \
+    -e "s|^API_KEY=.*|API_KEY=$AKEY|" \
+    -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$DBPASS|" \
+    -e "s|postgresql+psycopg2://research:[^@]*@|postgresql+psycopg2://research:$DBPASS@|" \
+    server/.env
+  echo "已生成 SECRET_KEY / API_KEY / POSTGRES_PASSWORD，并同步 DATABASE_URL。"
+  echo "请妥善保存 server/.env（含 API_KEY，回测页网址要用）："
+  grep -E '^(SECRET_KEY|API_KEY|POSTGRES_PASSWORD|DATABASE_URL)=' server/.env
+fi
+
+# 二次校验：确认没有残留占位符
+if grep -q 'change-this' server/.env; then
+  echo "!! server/.env 仍有未替换的占位符，请检查："
+  grep -n 'change-this' server/.env
   exit 1
 fi
 
