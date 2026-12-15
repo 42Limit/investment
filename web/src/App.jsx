@@ -8,18 +8,22 @@ import AllocationView from './views/AllocationView.jsx';
 import CrossView from './views/CrossView.jsx';
 import IndexView from './views/IndexView.jsx';
 import DictView from './views/DictView.jsx';
+import BacktestView from './views/BacktestView.jsx';
 
 const VIEW_NAMES = {
   overview: '概览', series: '指标库', cycle: '周期定位', signals: '研究信号',
-  allocation: '周期配置', cross: '宏观—资产', index: '指数对标', dict: '数据字典'
+  allocation: '周期配置', cross: '宏观—资产', index: '指数对标', dict: '数据字典',
+  backtest: '组合回测'
 };
 const VIEW_KEYS = Object.keys(VIEW_NAMES);
 const VIEW_COMPONENTS = {
   overview: OverviewView, series: SeriesView, cycle: CycleView, signals: SignalsView,
-  allocation: AllocationView, cross: CrossView, index: IndexView, dict: DictView
+  allocation: AllocationView, cross: CrossView, index: IndexView, dict: DictView,
+  backtest: BacktestView
 };
 
 function initialView() {
+  if (typeof location !== 'undefined' && /^\/backtest(\/|$)/.test(location.pathname)) return 'backtest';
   const h = (typeof location !== 'undefined' ? location.hash.replace('#', '') : '');
   return VIEW_NAMES[h] ? h : 'overview';
 }
@@ -80,7 +84,7 @@ function Palette({ acts, onClose }) {
 function HelpOverlay({ onClose }) {
   const rows = [
     ['打开命令面板', ['Ctrl / ⌘', '+', 'K']],
-    ['切换视图（按顺序）', ['1', '…', '8']],
+    ['切换视图（按顺序）', ['1', '…', '9']],
     ['聚焦指标筛选框', ['/']],
     ['显示快捷键说明', ['?']],
     ['关闭弹层', ['Esc']],
@@ -162,7 +166,8 @@ export default function App() {
     list.push({ label: '导出当前指标 CSV', hint: '指标库', run: () => withView('series', () => { if (actions.current.exportCsv) actions.current.exportCsv(); }) });
     list.push({ label: '刷新当前指标数据', hint: '指标库', run: () => withView('series', () => { if (actions.current.refreshSeries) actions.current.refreshSeries(); }) });
     list.push({ label: '刷新指数行情', hint: '指数对标', run: () => withView('index', () => { if (actions.current.refreshIndex) actions.current.refreshIndex(); }) });
-    list.push({ label: '打开组合回测工作台', hint: '页面', run: () => { location.href = '/backtest'; } });
+    list.push({ label: '运行回测', hint: '组合回测', run: () => withView('backtest', () => { if (actions.current.runBacktest) actions.current.runBacktest(); }) });
+    list.push({ label: '下载回测净值 CSV', hint: '组合回测', run: () => withView('backtest', () => { if (actions.current.downloadBacktestCsv) actions.current.downloadBacktestCsv(); }) });
     list.push({ label: '查看键盘快捷键', hint: '帮助', run: () => setOverlay('help') });
     return list;
   }, [setView, toast, withView]);
@@ -189,7 +194,7 @@ export default function App() {
         if (viewRef.current !== 'overview') { setView('overview'); setTimeout(focusSearch, 300); } else focusSearch();
         return;
       }
-      if (/^[1-8]$/.test(e.key)) {
+      if (/^[1-9]$/.test(e.key)) {
         const k = VIEW_KEYS[parseInt(e.key, 10) - 1];
         if (k) { e.preventDefault(); setView(k); toast('已切换到「' + VIEW_NAMES[k] + '」'); }
       }
@@ -217,7 +222,6 @@ export default function App() {
                 aria-current={view === k ? 'page' : 'false'}
                 onClick={() => setView(k)}>{VIEW_NAMES[k]}</button>
             ))}
-            <a href="/backtest" target="_blank" rel="noopener">组合回测 ↗</a>
           </nav>
           <div className="topbar-actions">
             <button className="btn-top" id="openPalette" type="button" title="命令面板（Ctrl / ⌘ + K）" onClick={() => setOverlay('palette')}>⌘K 命令</button>

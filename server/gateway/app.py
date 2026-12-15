@@ -225,7 +225,8 @@ async def web_asset(path: str):
 
 @app.get("/backtest")
 async def backtest_page():
-    p = ROOT_DIR / "backtest_ui.html"
+    react_index = WEB_DIST / "index.html"
+    p = react_index if react_index.exists() else ROOT_DIR / "backtest_ui.html"
     return FileResponse(p) if p.exists() else JSONResponse({"ok": False, "error": "前端文件缺失"}, 404)
 
 
