@@ -24,23 +24,24 @@ const DEFAULT_HOLDS = [];
 let holdSeq = 0;
 function withId(r) { holdSeq += 1; return { ...r, _id: holdSeq }; }
 
+// 选项文字保持简短，避免原生下拉在窄侧栏里被截断；完整说明见下方 source-card / preset-hint
 const SOURCES = [
-  ['classic', 'classic · 全球长历史（学术一手）'],
-  ['fred', 'fred · 圣路易斯联储宏观序列（官方一手）'],
-  ['akshare', 'akshare · 东方财富（A 股）'],
-  ['sina', 'sina · 新浪财经（A 股备选）'],
-  ['yfinance', 'yfinance · Yahoo（美股）'],
-  ['auto', 'auto · 东财→新浪→Yahoo 依次尝试']
+  ['classic', 'classic · 全球长历史'],
+  ['fred', 'fred · FRED 宏观序列'],
+  ['akshare', 'akshare · 东方财富 A 股'],
+  ['sina', 'sina · 新浪财经 A 股'],
+  ['yfinance', 'yfinance · Yahoo 美股'],
+  ['auto', 'auto · 自动依次尝试']
 ];
 const PRESETS = [
   ['', '跟随函数默认'],
-  ['cn', 'cn · 沪深300 / 黄金 / 国开债 / 余额宝（4 腿）'],
-  ['cn_etf', 'cn_etf · 沪深300 / 黄金 / 国债 / 货币 ETF（4 腿）'],
-  ['us', 'us · SPY / TLT / GLD / BIL（4 腿）'],
-  ['us_6040', 'us_6040 · SPY / TLT（2 腿）'],
-  ['fred_macro', 'fred_macro · SP500 / DGS10 / DTB3（3 腿）'],
-  ['nasdaq', 'nasdaq · 纳斯达克综合指数（1971 起，1 腿）'],
-  ['nasdaq_100', 'nasdaq_100 · 纳斯达克100指数（1986 起，1 腿）']
+  ['cn', 'cn · 沪深300 等 4 腿'],
+  ['cn_etf', 'cn_etf · 场内 ETF 4 腿'],
+  ['us', 'us · SPY/TLT/GLD/BIL'],
+  ['us_6040', 'us_6040 · SPY/TLT'],
+  ['fred_macro', 'fred_macro · 宏观 3 腿'],
+  ['nasdaq', 'nasdaq · 纳斯达克综合'],
+  ['nasdaq_100', 'nasdaq_100 · 纳斯达克100']
 ];
 
 function esc(s) {
@@ -374,7 +375,7 @@ export default function BacktestView() {
               <div className="grp-title"><span className="grp-num">1</span>数据与标的</div>
               <div className="row">
                 <label htmlFor="source"><code>source</code> 数据源</label>
-                <select id="source" aria-label="数据源" value={source} onChange={(e) => onSourceChange(e.target.value)}>
+                <select id="source" aria-label="数据源" title={srcInfo ? srcInfo.tier + ' · ' + srcInfo.label + ' · ' + srcInfo.org : '数据源'} value={source} onChange={(e) => onSourceChange(e.target.value)}>
                   {SOURCES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                 </select>
               </div>
@@ -387,7 +388,7 @@ export default function BacktestView() {
               </div>
               <div className="row">
                 <label htmlFor="preset"><code>preset</code> 标的预设</label>
-                <select id="preset" aria-label="标的预设" value={preset} disabled={source === 'classic'} onChange={(e) => onPresetChange(e.target.value)}>
+                <select id="preset" aria-label="标的预设" title={presetInfo && presetInfo.symbols ? '已填入：' + Object.keys(presetInfo.symbols).join(' / ') : '跟随函数默认'} value={preset} disabled={source === 'classic'} onChange={(e) => onPresetChange(e.target.value)}>
                   {PRESETS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                 </select>
               </div>

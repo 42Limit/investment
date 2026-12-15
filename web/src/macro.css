@@ -75,9 +75,10 @@ a:hover{text-decoration:underline}
 .brand-txt strong{font-size:13.5px;font-weight:600;letter-spacing:.02em}
 .brand-txt span{font-size:10.5px;color:#bfdbfe;letter-spacing:.06em;text-transform:uppercase}
 
-.nav{display:flex;align-items:stretch;gap:2px;flex:1 1 auto;height:100%}
+.nav{display:flex;align-items:stretch;gap:2px;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;height:100%}
+.nav::-webkit-scrollbar{display:none}
 .nav button,.nav a{
-  appearance:none;background:none;border:0;cursor:pointer;
+  appearance:none;background:none;border:0;cursor:pointer;flex:0 0 auto;
   padding:0 14px;height:100%;
   font-size:13px;color:#dbeafe;
   border-bottom:2px solid transparent;
@@ -494,3 +495,17 @@ kbd{
 /* 加载前后占位，避免按钮与布局跳动 */
 .page-meta{min-height:58px}
 .stat-card{min-height:108px}
+
+
+/* 窄屏：保证 10 个页签都能横向滚动点到，次要元素收起 */
+@media(max-width:1320px){
+  .topbar-in{gap:10px;padding:0 14px}
+  .nav button,.nav a{padding:0 9px;font-size:12px}
+}
+@media(max-width:1180px){
+  .topbar-actions{display:none}
+  .brand-txt span{display:none}
+}
+@media(max-width:1000px){
+  .statusbar{display:none}
+}
