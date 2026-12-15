@@ -28,6 +28,7 @@ COPY macro.css macro.js styles.css app.js learn.js backtest-data.js /app/
 
 # 微服务代码
 COPY server /app/server
+COPY web/dist /app/web/dist
 
 # long_history 用自身 __file__ 定位缓存到 /app/.pp_cache；
 # 统一软链到挂载卷，保证缓存持久化在宿主机

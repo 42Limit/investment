@@ -24,8 +24,10 @@ server/e2e/*.log
 vpn-bridge/
 vpn-bridge.zip
 
-# 打包产物
+# 打包产物（React 构建产物 web/dist 需要提交，供 Docker 直接拷贝）
 dist/
+!web/dist/
+!web/dist/**
 
 # 编辑器
 .idea/
@@ -35,3 +37,4 @@ dist/
 
 # 说明：.pp_cache/ 故意提交。它是离线回测与 CI 测试的数据基础，
 # 其中 classic / 行情 CSV 是测试可重复运行的前提；体积约 5.5MB。
+web/node_modules

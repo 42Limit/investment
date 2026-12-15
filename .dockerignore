@@ -8,3 +8,5 @@ vpn-bridge.zip
 __pycache__
 *.pyc
 *.db
+web/node_modules
+web/src

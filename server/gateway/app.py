@@ -202,11 +202,25 @@ async def _forward(method: str, service: str, endpoint: str, request: Request):
                             status_code=502)
 
 
-# ---- 静态前端：保持现有页面原样可用 -----------------------------------------
+# ---- 静态前端：React 构建产物优先，旧页面兜底 --------------------------------
+WEB_DIST = ROOT_DIR / "web" / "dist"
+
+
 @app.get("/")
 async def root():
-    p = ROOT_DIR / "macro_ui.html"
+    react_index = WEB_DIST / "index.html"
+    p = react_index if react_index.exists() else ROOT_DIR / "macro_ui.html"
     return FileResponse(p) if p.exists() else JSONResponse({"ok": False, "error": "前端文件缺失"}, 404)
+
+
+@app.get("/assets/{path:path}")
+async def web_asset(path: str):
+    """React（Vite）构建产物：js/css 等哈希文件。"""
+    base = (WEB_DIST / "assets").resolve()
+    p = (base / path).resolve()
+    if not str(p).startswith(str(base)) or not p.is_file():
+        return JSONResponse({"ok": False, "error": "Not found"}, 404)
+    return FileResponse(p)
 
 
 @app.get("/backtest")

@@ -65,6 +65,16 @@ CI 已接入 GitHub Actions：push 到 `main` 或提 PR 时自动跑同一套测
 
 `.pp_cache/` 故意纳入版本管理：里面有离线回测需要的行情快照，CI 测试必须用到。
 
+## 前端（React）
+
+研究台（`/`，8 个视图）已迁到 **React 18 + Vite**，源码在 `web/`：
+
+- 开发：`cd web && npm install && npm run dev`（`/api` 代理到 `127.0.0.1:8000`）
+- 构建：`cd web && npm run build`，产物内联成单文件 `web/dist/index.html`，网关 `/` 优先托管它，旧 `macro_ui.html` 留作兜底
+- `web/dist/index.html` 需要提交进仓库，Dockerfile 直接拷贝，镜像构建不需要 Node
+
+回测工作台（`/backtest`）与持仓工作台（`/portfolio`）目前仍是原版静态页（`backtest_ui.html`、`index.html`）。
+
 ## 数据源与口径
 
 宏观数据来自 FRED（圣路易斯联储），A 股 ETF 与场外基金经 akshare，场内 ETF 也可用新浪源。纳斯达克综合指数从 1971 年起可用，走 FRED 的 `NASDAQCOM` 序列。
