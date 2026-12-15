@@ -17,7 +17,7 @@
         <span>Macro Research Terminal</span>
       </div>
     </div>
-    <nav class="nav" id="nav">
+    <nav class="nav" id="nav" role="navigation" aria-label="主导航">
       <button data-view="overview" class="on">概览</button>
       <button data-view="series">指标库</button>
       <button data-view="cycle">周期定位</button>
@@ -28,8 +28,12 @@
       <button data-view="dict">数据字典</button>
       <a href="/backtest" target="_blank" rel="noopener">组合回测 ↗</a>
     </nav>
-    <div class="statusbar">
-      <span class="dot" id="statusDot"></span>
+    <div class="topbar-actions">
+      <button class="btn-top" id="openPalette" type="button" title="命令面板（Ctrl / ⌘ + K）">⌘K 命令</button>
+      <button class="btn-top" id="openHelp" type="button" title="键盘快捷键（按 ? 键）">快捷键 ?</button>
+    </div>
+    <div class="statusbar" role="status" aria-live="polite">
+      <span class="dot" id="statusDot" aria-hidden="true"></span>
       <span id="statusText">连接中</span>
     </div>
   </div>
@@ -51,9 +55,9 @@
 
     <div class="toolbar" style="margin-bottom:12px;justify-content:flex-end">
       <span style="font-size:12px;color:var(--muted)">时间窗口</span>
-      <input class="inp" id="ovStartYear" type="number" min="1970" max="2030" placeholder="起始年 如 2015" style="width:128px">
+      <input class="inp" id="ovStartYear" aria-label="时间窗口起始年份" type="number" min="1970" max="2030" placeholder="起始年 如 2015" style="width:128px">
       <span style="color:var(--muted)">—</span>
-      <input class="inp" id="ovEndYear" type="number" min="1970" max="2030" placeholder="结束年 如 2025" style="width:128px">
+      <input class="inp" id="ovEndYear" aria-label="时间窗口结束年份" type="number" min="1970" max="2030" placeholder="结束年 如 2025" style="width:128px">
       <button class="btn" id="ovApplyRange">应用</button>
       <button class="btn" id="ovResetRange">最近 15 年</button>
     </div>
@@ -94,8 +98,8 @@
           <div class="sub">最新观测值、变动方向与历史分位</div>
         </div>
         <div class="toolbar">
-          <input class="inp" id="ovSearch" type="search" placeholder="筛选指标…" style="width:150px">
-          <div class="seg" id="ovFilter">
+          <input class="inp" id="ovSearch" aria-label="筛选指标" type="search" placeholder="筛选指标…" style="width:150px">
+          <div class="seg" id="ovFilter" role="group" aria-label="指标分组筛选">
             <button class="on" data-g="">全部</button>
             <button data-g="产出">产出</button>
             <button data-g="通胀">通胀</button>
@@ -196,22 +200,22 @@
           <div class="stat-row" id="srStats"></div>
 
           <div class="toolbar" style="margin-bottom:14px;justify-content:space-between">
-            <div class="seg" id="srMetric">
+            <div class="seg" id="srMetric" role="group" aria-label="指标口径">
               <button class="on" data-m="value">原值</button>
               <button data-m="yoy">同比 / 变动</button>
               <button data-m="mom">环比 / 变动</button>
               <button data-m="percentile">历史分位</button>
             </div>
             <div class="toolbar" style="gap:8px">
-              <div class="seg" id="srRange">
+              <div class="seg" id="srRange" role="group" aria-label="指标时间范围">
                 <button data-y="5">5 年</button>
                 <button data-y="10" class="on">10 年</button>
                 <button data-y="20">20 年</button>
                 <button data-y="0">全部</button>
               </div>
-              <input class="inp" id="srStartYear" type="number" min="1900" max="2100" placeholder="起始年" style="width:88px">
+              <input class="inp" id="srStartYear" aria-label="指标图起始年份" type="number" min="1900" max="2100" placeholder="起始年" style="width:88px">
               <span style="color:var(--muted)">—</span>
-              <input class="inp" id="srEndYear" type="number" min="1900" max="2100" placeholder="结束年" style="width:88px">
+              <input class="inp" id="srEndYear" aria-label="指标图结束年份" type="number" min="1900" max="2100" placeholder="结束年" style="width:88px">
               <button class="btn" id="srApplyRange">应用</button>
             </div>
           </div>
@@ -446,7 +450,7 @@
           <h2 id="alRankTitle">当前象限 · 资产历史排序</h2>
           <div class="sub" id="alRankSub">按年化收益降序 · 收益按上一季度象限归类</div>
         </div>
-        <div class="seg" id="alQuad">
+        <div class="seg" id="alQuad" role="group" aria-label="象限筛选">
           <button data-q="复苏">复苏</button>
           <button data-q="过热">过热</button>
           <button data-q="滞胀">滞胀</button>
@@ -559,7 +563,7 @@
           <h2 id="crRollTitle">滚动相关性</h2>
           <div class="sub" id="crRollSub">5 年滚动窗口 · Pearson 相关系数 · 选中表格行后显示</div>
         </div>
-        <div class="seg" id="crRollBench">
+        <div class="seg" id="crRollBench" role="group" aria-label="权益基准">
           <button class="on" data-b="recent">近样本 SP500</button>
           <button data-b="long">长样本 Shiller</button>
         </div>
@@ -596,7 +600,7 @@
           <div class="sub">勾选指数 · 选择区间 · 图与排名表同步更新</div>
         </div>
         <div class="toolbar">
-          <div class="seg" id="ixRange">
+          <div class="seg" id="ixRange" role="group" aria-label="指数时间范围">
             <button data-y="0.25">3 月</button>
             <button data-y="0.5">6 月</button>
             <button data-y="1" class="on">1 年</button>

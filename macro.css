@@ -439,3 +439,58 @@ table.tbl .grp-row td{
   .page-head{flex-direction:column;align-items:flex-start}
   .page-meta{text-align:left}
 }
+
+/* ================================================================ 可用性增强 */
+.topbar-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.btn-top{
+  appearance:none;cursor:pointer;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);
+  color:#f0f6ff;font-size:12px;padding:5px 10px;border-radius:6px;transition:background .12s;white-space:nowrap;
+}
+.btn-top:hover{background:rgba(255,255,255,.22)}
+
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{
+  outline:2px solid #2563eb;outline-offset:2px;
+}
+.topbar button:focus-visible,.topbar a:focus-visible{outline-color:#fde047}
+
+.toast{
+  position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:200;
+  background:#0f172a;color:#f8fafc;padding:10px 16px;border-radius:8px;font-size:13px;
+  box-shadow:0 8px 24px rgba(15,23,42,.25);opacity:0;pointer-events:none;transition:opacity .15s;
+  max-width:80vw;display:flex;align-items:center;gap:10px;
+}
+.toast.on{opacity:1;pointer-events:auto}
+.toast.err{background:#b91c1c}
+.toast .toast-act{background:none;border:0;color:#fde047;cursor:pointer;font-weight:600;text-decoration:underline;font-size:13px;padding:0}
+
+.overlay-mask{
+  position:fixed;inset:0;z-index:150;background:rgba(15,23,42,.45);
+  display:flex;align-items:flex-start;justify-content:center;padding-top:12vh;
+}
+.palette{
+  width:min(580px,92vw);background:#fff;border-radius:12px;overflow:hidden;
+  box-shadow:0 20px 50px rgba(15,23,42,.3);border:1px solid #dbe3ef;
+}
+.palette-input{width:100%;border:0;border-bottom:1px solid #e5e7eb;padding:14px 16px;font-size:15px;outline:none}
+.palette-input:focus{box-shadow:inset 0 -2px 0 #2563eb}
+.palette-list{max-height:330px;overflow-y:auto;padding:6px}
+.palette-item{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;
+  border:0;background:none;padding:9px 12px;border-radius:8px;font-size:13.5px;color:#0f172a;cursor:pointer;
+}
+.palette-item.active,.palette-item:hover{background:#eff6ff;color:#1d4ed8}
+.palette-item .palette-hint{color:#64748b;font-size:11.5px;font-family:var(--mono);white-space:nowrap}
+.palette-empty{padding:18px 12px;color:#64748b;font-size:13px}
+.palette-foot{display:flex;gap:16px;padding:9px 14px;border-top:1px solid #e5e7eb;color:#64748b;font-size:11.5px;background:#f8faff}
+.palette-head{padding:14px 16px 6px;font-size:15px;font-weight:600;color:#0f172a}
+kbd{
+  display:inline-block;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:4px;
+  padding:0 5px;font-size:11px;font-family:var(--mono);background:#f8fafc;color:#334155;margin:0 1px;
+}
+.shortcut-list{list-style:none;padding:6px 16px 16px;margin:0}
+.shortcut-list li{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid #eef3fa;font-size:13px}
+.shortcut-list li:last-child{border-bottom:0}
+
+/* 加载前后占位，避免按钮与布局跳动 */
+.page-meta{min-height:58px}
+.stat-card{min-height:108px}

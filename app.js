@@ -58,12 +58,24 @@
   function emptyHtml(title, text) {
     return '<div class="empty"><strong>' + esc(title) + '</strong>' + esc(text) + '</div>';
   }
-  function toast(msg) {
+  function toast(msg, kind, action) {
     var t = $('toast');
-    t.textContent = msg;
+    t.innerHTML = '';
+    var sp = document.createElement('span');
+    sp.textContent = msg;
+    t.appendChild(sp);
+    if (action) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'toast-act';
+      b.textContent = action.label;
+      b.addEventListener('click', function () { t.hidden = true; action.fn(); });
+      t.appendChild(b);
+    }
+    t.className = 'toast' + (kind === 'err' ? ' err' : '');
     t.hidden = false;
     clearTimeout(toast._timer);
-    toast._timer = setTimeout(function () { t.hidden = true; }, 2200);
+    toast._timer = setTimeout(function () { t.hidden = true; }, action ? 6500 : 2400);
   }
 
   /* ---------------- 状态 ---------------- */
@@ -380,7 +392,7 @@
     if (!items.length) { $('recent-records').innerHTML = emptyHtml('还没有记录', '快照与流水都会出现在这里。'); return; }
     $('recent-records').innerHTML = items.map(function (it) {
       return '<div class="recent-item"><span class="r-date">' + esc(it.date) + '</span>' +
-        '<span class="r-main">' + esc(it.main) + '</span><span class="r-val ' + it.color + '">' + it.val + '</span></div>';
+        '<span class="r-main" title="' + esc(it.main) + '">' + esc(it.main) + '</span><span class="r-val ' + it.color + '">' + it.val + '</span></div>';
     }).join('');
   }
 
@@ -459,7 +471,9 @@
     if (!PAGE_META[v]) return;
     ui.view = v;
     Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function (b) {
-      b.classList.toggle('active', b.getAttribute('data-view') === v);
+      var on = b.getAttribute('data-view') === v;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-current', on ? 'page' : 'false');
     });
     Array.prototype.forEach.call(document.querySelectorAll('.view'), function (s) {
       s.classList.toggle('active', s.id === 'view-' + v);
@@ -473,8 +487,8 @@
   /* ---------------- 弹窗 ---------------- */
   function closeModal() { $('modal-root').innerHTML = ''; }
   function openModal(title, sub, body, onSubmit) {
-    $('modal-root').innerHTML = '<div class="modal-mask" data-mask="1"><form class="modal" id="modal-form">' +
-      '<div class="modal-head"><h2>' + esc(title) + '</h2><p>' + esc(sub) + '</p></div>' +
+    $('modal-root').innerHTML = '<div class="modal-mask" data-mask="1"><form class="modal" id="modal-form" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
+      '<div class="modal-head"><h2 id="modal-title">' + esc(title) + '</h2><p>' + esc(sub) + '</p></div>' +
       '<div class="modal-body">' + body + '</div>' +
       '<div class="modal-foot"><button type="button" class="btn btn-ghost" data-close="1">取消</button>' +
       '<button type="submit" class="btn btn-primary">保存</button></div></form></div>';
@@ -495,11 +509,13 @@
   }
   function field(label, name, value, type, extra) {
     type = type || 'text';
-    return '<div class="form-row"><label>' + esc(label) + '</label><input class="input" name="' + name +
+    var fid = 'f_' + name + '_' + Math.random().toString(36).slice(2, 6);
+    return '<div class="form-row"><label for="' + fid + '">' + esc(label) + '</label><input class="input" id="' + fid + '" name="' + name +
       '" type="' + type + '" value="' + esc(value == null ? '' : value) + '" ' + (extra || '') + '></div>';
   }
   function selectField(label, name, options, value) {
-    return '<div class="form-row"><label>' + esc(label) + '</label><select class="input" name="' + name + '">' +
+    var fid = 'f_' + name + '_' + Math.random().toString(36).slice(2, 6);
+    return '<div class="form-row"><label for="' + fid + '">' + esc(label) + '</label><select class="input" id="' + fid + '" name="' + name + '">' +
       options.map(function (o) { return '<option value="' + esc(o) + '"' + (o === value ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') +
       '</select></div>';
   }
@@ -609,6 +625,102 @@
     reader.readAsText(file);
   }
 
+  /* ---------------- 命令面板 / 快捷键 ---------------- */
+  var VIEW_KEYS = ['overview', 'learn', 'holdings', 'allocation', 'records', 'settings'];
+  function closeOverlay() { var m = $('overlayMask'); if (m) m.remove(); }
+  function openHelp() {
+    closeOverlay();
+    var rows = [
+      ['打开命令面板', ['Ctrl / ⌘', '+', 'K']],
+      ['切换视图（按顺序）', ['1', '…', '6']],
+      ['显示快捷键说明', ['?']],
+      ['关闭弹层', ['Esc']],
+      ['选择 / 执行命令', ['↑', '↓', 'Enter']]
+    ];
+    var mask = document.createElement('div');
+    mask.id = 'overlayMask'; mask.className = 'overlay-mask';
+    mask.innerHTML = '<div class="palette" role="dialog" aria-modal="true" aria-label="键盘快捷键">' +
+      '<div class="palette-head">键盘快捷键</div><ul class="shortcut-list">' +
+      rows.map(function (r) {
+        return '<li><span>' + esc(r[0]) + '</span><span>' + r[1].map(function (k) {
+          return (k.length === 1 || k === 'Ctrl / ⌘' || k === 'Esc' || k === 'Enter') ? '<kbd>' + esc(k) + '</kbd>' : esc(k);
+        }).join(' ') + '</span></li>';
+      }).join('') + '</ul><div class="palette-foot"><span><kbd>Esc</kbd> 关闭</span></div></div>';
+    mask.addEventListener('click', function (e) { if (e.target === mask) closeOverlay(); });
+    document.body.appendChild(mask);
+  }
+  var pdActs = null, pdIdx = 0, pdFiltered = [];
+  function paletteActions() {
+    var acts = VIEW_KEYS.map(function (k) {
+      return { label: '切换到「' + PAGE_META[k][0] + '」', hint: '视图', run: function () { setView(k); toast('已切换到「' + PAGE_META[k][0] + '」'); } };
+    });
+    acts.push({ label: '记一笔快照', hint: '操作', run: function () { openSnapshotModal(); } });
+    acts.push({ label: '新增持仓', hint: '操作', run: function () { openHoldingModal(null); } });
+    acts.push({ label: '新增流水', hint: '操作', run: function () { openTradeModal(); } });
+    acts.push({ label: '调整目标配置', hint: '操作', run: function () { openTargetModal(); } });
+    acts.push({ label: '导出备份 JSON', hint: '数据', run: function () { exportJSON(); } });
+    acts.push({ label: '导入备份 JSON', hint: '数据', run: function () { $('file-input').click(); } });
+    acts.push({ label: '载入演示样本', hint: '数据', run: function () { $('btn-load-demo').click(); } });
+    acts.push({ label: '清空全部数据', hint: '危险', run: function () { $('btn-clear').click(); } });
+    acts.push({ label: '打开宏观研究台', hint: '页面', run: function () { location.href = '/'; } });
+    acts.push({ label: '查看键盘快捷键', hint: '帮助', run: function () { openHelp(); } });
+    return acts;
+  }
+  function openPalette() {
+    closeOverlay();
+    pdActs = paletteActions(); pdIdx = 0;
+    var mask = document.createElement('div');
+    mask.id = 'overlayMask'; mask.className = 'overlay-mask';
+    mask.innerHTML = '<div class="palette" role="dialog" aria-modal="true" aria-label="命令面板">' +
+      '<input class="palette-input" id="paletteInput" type="text" placeholder="输入命令名称，例如 快照 / 持仓 / 导出…" aria-label="搜索命令" autocomplete="off">' +
+      '<div class="palette-list" id="paletteList" role="listbox" aria-label="命令列表"></div>' +
+      '<div class="palette-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 执行</span><span><kbd>Esc</kbd> 关闭</span></div></div>';
+    mask.addEventListener('click', function (e) { if (e.target === mask) closeOverlay(); });
+    document.body.appendChild(mask);
+    var inp = $('paletteInput');
+    inp.addEventListener('input', function () { pdIdx = 0; renderPalette(inp.value); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); pdIdx = Math.min(pdIdx + 1, pdFiltered.length - 1); renderPalette(inp.value); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); pdIdx = Math.max(pdIdx - 1, 0); renderPalette(inp.value); }
+      else if (e.key === 'Enter') { e.preventDefault(); runPalette(); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeOverlay(); }
+    });
+    renderPalette('');
+    inp.focus();
+  }
+  function renderPalette(q) {
+    q = String(q || '').trim().toLowerCase();
+    pdFiltered = pdActs.filter(function (a) { return !q || a.label.toLowerCase().indexOf(q) >= 0 || a.hint.toLowerCase().indexOf(q) >= 0; });
+    if (pdIdx >= pdFiltered.length) pdIdx = Math.max(0, pdFiltered.length - 1);
+    var list = $('paletteList');
+    if (!pdFiltered.length) { list.innerHTML = '<div class="palette-empty">没有匹配的命令</div>'; return; }
+    list.innerHTML = pdFiltered.map(function (a, i) {
+      return '<button type="button" class="palette-item' + (i === pdIdx ? ' active' : '') + '" data-i="' + i + '" role="option" aria-selected="' + (i === pdIdx) + '"><span>' + esc(a.label) + '</span><span class="palette-hint">' + esc(a.hint) + '</span></button>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('#paletteList .palette-item'), function (b) {
+      b.addEventListener('click', function () { pdIdx = parseInt(b.getAttribute('data-i'), 10); runPalette(); });
+    });
+    var act = document.querySelector('#paletteList .palette-item.active');
+    if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
+  }
+  function runPalette() { var a = pdFiltered[pdIdx]; closeOverlay(); if (a) a.run(); }
+  function isTyping(e) {
+    var t = e.target; if (!t) return false;
+    var tag = (t.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable;
+  }
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(); return; }
+    if (e.key === 'Escape') { closeOverlay(); return; }
+    if ($('overlayMask')) return;
+    if (isTyping(e)) return;
+    if (e.key === '?') { e.preventDefault(); openHelp(); return; }
+    if (/^[1-6]$/.test(e.key)) {
+      var k = VIEW_KEYS[parseInt(e.key, 10) - 1];
+      if (k) { e.preventDefault(); setView(k); toast('已切换到「' + PAGE_META[k][0] + '」'); }
+    }
+  });
+
   /* ---------------- 事件 ---------------- */
   function bind() {
     $('nav').addEventListener('click', function (e) {
@@ -632,15 +744,25 @@
       if (act === 'edit-holding') openHoldingModal(id);
       else if (act === 'del-holding') {
         if (window.confirm('删除这条持仓？')) {
+          var prevH = state.holdings.slice();
           state.holdings = state.holdings.filter(function (x) { return x.id !== id; });
-          save(); renderAll(); toast('持仓已删除');
+          save(); renderAll();
+          toast('持仓已删除', null, { label: '撤销', fn: function () { state.holdings = prevH; save(); renderAll(); toast('已撤销删除'); } });
         }
       } else if (act === 'del-snapshot') {
-        state.snapshots = state.snapshots.filter(function (x) { return x.id !== id; });
-        save(); renderAll(); toast('快照已删除');
+        if (window.confirm('删除这条快照？')) {
+          var prevS = state.snapshots.slice();
+          state.snapshots = state.snapshots.filter(function (x) { return x.id !== id; });
+          save(); renderAll();
+          toast('快照已删除', null, { label: '撤销', fn: function () { state.snapshots = prevS; save(); renderAll(); toast('已撤销删除'); } });
+        }
       } else if (act === 'del-trade') {
-        state.trades = state.trades.filter(function (x) { return x.id !== id; });
-        save(); renderAll(); toast('流水已删除');
+        if (window.confirm('删除这条流水？')) {
+          var prevT = state.trades.slice();
+          state.trades = state.trades.filter(function (x) { return x.id !== id; });
+          save(); renderAll();
+          toast('流水已删除', null, { label: '撤销', fn: function () { state.trades = prevT; save(); renderAll(); toast('已撤销删除'); } });
+        }
       }
     });
 
@@ -669,16 +791,22 @@
 
     $('btn-load-demo').addEventListener('click', function () {
       if (!window.confirm('载入演示样本会覆盖当前数据，确定继续？')) return;
-      state = demoState(); save(); renderAll(); toast('演示样本已载入');
+      var prev = JSON.parse(JSON.stringify(state));
+      state = demoState(); save(); renderAll();
+      toast('演示样本已载入', null, { label: '撤销', fn: function () { state = prev; save(); renderAll(); toast('已撤销载入'); } });
     });
     function clearAll() {
-      if (!window.confirm('清空全部持仓、快照与流水？此操作不可撤销，建议先导出备份。')) return;
-      state = emptyState(); save(); renderAll(); toast('已清空，可以录入自己的数据了');
+      if (!window.confirm('清空全部持仓、快照与流水？建议先导出备份。')) return;
+      var prev = JSON.parse(JSON.stringify(state));
+      state = emptyState(); save(); renderAll();
+      toast('已清空，可以录入自己的数据了', null, { label: '撤销', fn: function () { state = prev; save(); renderAll(); toast('已撤销清空'); } });
     }
     $('btn-clear').addEventListener('click', clearAll);
     $('notice-clear').addEventListener('click', clearAll);
 
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+    if ($('btn-palette')) $('btn-palette').addEventListener('click', openPalette);
+    if ($('btn-help')) $('btn-help').addEventListener('click', openHelp);
   }
 
   /* ---------------- 启动 ---------------- */

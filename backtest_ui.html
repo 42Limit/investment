@@ -172,6 +172,33 @@ footer b{color:var(--ink2)}
 @media(max-width:1200px){.detail-grid{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:1040px){.layout{grid-template-columns:1fr}.sidebar{position:static;max-height:none}.hero-grid{grid-template-columns:repeat(2,1fr)}.two-col{grid-template-columns:1fr}}
 @media(max-width:640px){.topbar{padding:0 16px}.page-head,.layout,footer{padding-left:16px;padding-right:16px}.page-head h1{font-size:19px}.detail-grid{grid-template-columns:repeat(2,1fr)}.main{padding:16px}.hero .v{font-size:21px}.brand-name span{display:none}}
+
+/* ================================================================ 可用性增强 */
+.btn-top{appearance:none;cursor:pointer;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);color:#f0f6ff;font-size:12px;padding:5px 10px;border-radius:6px;transition:background .12s;white-space:nowrap}
+.btn-top:hover{background:rgba(255,255,255,.22)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.topbar button:focus-visible,.topbar a:focus-visible{outline-color:#fde047}
+.status{min-height:20px}
+.run{min-width:120px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:200;background:#0f172a;color:#f8fafc;padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 8px 24px rgba(15,23,42,.25);opacity:0;pointer-events:none;transition:opacity .15s;max-width:80vw;display:flex;align-items:center;gap:10px}
+.toast.on{opacity:1;pointer-events:auto}
+.toast.err{background:#b91c1c}
+.toast .toast-act{background:none;border:0;color:#fde047;cursor:pointer;font-weight:600;text-decoration:underline;font-size:13px;padding:0}
+.overlay-mask{position:fixed;inset:0;z-index:150;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:12vh}
+.palette{width:min(580px,92vw);background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 20px 50px rgba(15,23,42,.3);border:1px solid #dbe3ef}
+.palette-input{width:100%;border:0;border-bottom:1px solid #e5e7eb;padding:14px 16px;font-size:15px;outline:none}
+.palette-list{max-height:330px;overflow-y:auto;padding:6px}
+.palette-item{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:8px;font-size:13.5px;color:#0f172a;cursor:pointer}
+.palette-item.active,.palette-item:hover{background:#eff6ff;color:#1d4ed8}
+.palette-item .palette-hint{color:#64748b;font-size:11.5px;font-family:var(--mono);white-space:nowrap}
+.palette-empty{padding:18px 12px;color:#64748b;font-size:13px}
+.palette-foot{display:flex;gap:16px;padding:9px 14px;border-top:1px solid #e5e7eb;color:#64748b;font-size:11.5px;background:#f8faff}
+.palette-head{padding:14px 16px 6px;font-size:15px;font-weight:600;color:#0f172a}
+kbd{display:inline-block;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px;font-family:var(--mono);background:#f8fafc;color:#334155;margin:0 1px}
+.shortcut-list{list-style:none;padding:6px 16px 16px;margin:0}
+.shortcut-list li{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid #eef3fa;font-size:13px}
+.shortcut-list li:last-child{border-bottom:0}
+
 </style>
 </head>
 <body>
@@ -183,6 +210,8 @@ footer b{color:var(--ink2)}
   <div class="topbar-right">
     <span class="tag"><span class="dot"></span>真实函数</span>
     <span class="tag" id="env">检查运行环境…</span>
+    <button class="btn-top" id="btPalette" type="button" title="命令面板（Ctrl / ⌘ + K）">⌘K 命令</button>
+    <button class="btn-top" id="btHelp" type="button" title="键盘快捷键（按 ? 键）">快捷键 ?</button>
   </div>
 </header>
 
@@ -276,7 +305,7 @@ footer b{color:var(--ink2)}
 
   <main class="main">
     <div class="toolbar">
-      <div class="status" id="status">等待运行</div>
+      <div class="status" id="status" role="status" aria-live="polite">等待运行</div>
       <button class="btn" id="rerun" hidden>重新运行</button>
     </div>
     <div class="error" id="error" hidden></div>
@@ -425,7 +454,7 @@ footer b{color:var(--ink2)}
             '<div class="hold-choices" hidden></div>'+
           '</div>'+
           '<input class="h-w w" type="number" step="any" min="0" value="'+esc(r.weight)+'" title="权重%">'+
-          '<button class="hold-del" type="button" title="删除这一行">×</button>'+
+          '<button class="hold-del" type="button" title="删除这一行" aria-label="删除这一行持仓">删除</button>'+
         '</div>'+
         '<div class="hold-sym-wrap">'+
           '<input class="h-sym" value="'+esc(r.symbol)+'" '+
@@ -503,8 +532,11 @@ footer b{color:var(--ink2)}
     var row=e.target.closest('.hold-row');
     if(!row)return;
     if(e.target.classList.contains('hold-del')){
-      row.parentNode.removeChild(row);
-      updateWeightSum();
+      var rows=readHolds();
+      var idx=parseInt(row.getAttribute('data-i'),10);
+      rows.splice(idx,1);
+      renderHolds(rows);
+      toast('已删除一行持仓',null,{label:'撤销',fn:function(){var cur=readHolds();cur.splice(Math.min(idx,cur.length),0,{name:row.querySelector('.h-name').value,symbol:row.querySelector('.h-sym').value,weight:row.querySelector('.h-w').value});renderHolds(cur);toast('已撤销删除');}});
       return;
     }
   });
@@ -528,8 +560,104 @@ footer b{color:var(--ink2)}
   });
   $('add-hold').addEventListener('click',function(){
     var rows=readHolds();rows.push({name:'',symbol:'',weight:0});renderHolds(rows);
+    toast('已添加一行持仓');
   });
-  $('clear-hold').addEventListener('click',function(){renderHolds([]);});
+  $('clear-hold').addEventListener('click',function(){
+    var rows=readHolds();
+    if(!rows.length){toast('持仓表已经是空的');return;}
+    if(!window.confirm('清空全部 '+rows.length+' 行持仓？'))return;
+    renderHolds([]);
+    toast('已清空持仓表',null,{label:'撤销',fn:function(){renderHolds(rows);toast('已撤销清空');}});
+  });
+
+  /* ---- 反馈 / 命令面板 / 快捷键 ---- */
+  var toastTimer=null;
+  function toast(msg,kind,action){
+    var t=$('btToast');
+    if(!t){
+      t=document.createElement('div');t.id='btToast';t.className='toast';
+      t.setAttribute('role','status');t.setAttribute('aria-live','polite');
+      document.body.appendChild(t);
+    }
+    t.innerHTML='';
+    var sp=document.createElement('span');sp.textContent=msg;t.appendChild(sp);
+    if(action){
+      var b=document.createElement('button');b.type='button';b.className='toast-act';b.textContent=action.label;
+      b.addEventListener('click',function(){t.className='toast';action.fn();});
+      t.appendChild(b);
+    }
+    t.className='toast on'+(kind==='err'?' err':'');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){t.className='toast';},action?6000:3200);
+  }
+  function closeOverlay(){var m=$('overlayMask');if(m)m.remove();}
+  function openBtHelp(){
+    closeOverlay();
+    var rows=[['运行回测',['Ctrl / ⌘','+','Enter']],['打开命令面板',['Ctrl / ⌘','+','K']],['显示快捷键说明',['?']],['关闭弹层',['Esc']],['选择 / 执行命令',['↑','↓','Enter']]];
+    var mask=document.createElement('div');mask.id='overlayMask';mask.className='overlay-mask';
+    mask.innerHTML='<div class="palette" role="dialog" aria-modal="true" aria-label="键盘快捷键"><div class="palette-head">键盘快捷键</div><ul class="shortcut-list">'+
+      rows.map(function(r){return '<li><span>'+esc(r[0])+'</span><span>'+r[1].map(function(k){return (k.length===1||k==='Ctrl / ⌘'||k==='Esc'||k==='Enter')?'<kbd>'+esc(k)+'</kbd>':esc(k);}).join(' ')+'</span></li>';}).join('')+
+      '</ul><div class="palette-foot"><span><kbd>Esc</kbd> 关闭</span></div></div>';
+    mask.addEventListener('click',function(e){if(e.target===mask)closeOverlay();});
+    document.body.appendChild(mask);
+  }
+  var btActs=null,btIdx=0,btFiltered=[];
+  function openPalette(){
+    closeOverlay();
+    btActs=[
+      {label:'运行回测',hint:'Ctrl / ⌘ + Enter',run:run},
+      {label:'添加一行持仓',hint:'持仓表',run:function(){$('add-hold').click();}},
+      {label:'清空持仓表',hint:'持仓表',run:function(){$('clear-hold').click();}},
+      {label:'下载净值 CSV',hint:'结果',run:function(){if($('download').hidden)toast('还没有结果，请先运行回测','err');else $('download').click();}},
+      {label:'查看回测结果',hint:'结果',run:function(){if($('result').hidden)toast('还没有结果，请先运行回测','err');else $('result').scrollIntoView({behavior:'smooth'});}},
+      {label:'打开研究台',hint:'页面',run:function(){location.href='/';}},
+      {label:'查看键盘快捷键',hint:'帮助',run:openBtHelp}
+    ];
+    btIdx=0;
+    var mask=document.createElement('div');mask.id='overlayMask';mask.className='overlay-mask';
+    mask.innerHTML='<div class="palette" role="dialog" aria-modal="true" aria-label="命令面板"><input class="palette-input" id="paletteInput" type="text" placeholder="输入命令名称，例如 运行 / 导出 / 清空…" aria-label="搜索命令" autocomplete="off"><div class="palette-list" id="paletteList" role="listbox" aria-label="命令列表"></div><div class="palette-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 执行</span><span><kbd>Esc</kbd> 关闭</span></div></div>';
+    mask.addEventListener('click',function(e){if(e.target===mask)closeOverlay();});
+    document.body.appendChild(mask);
+    var inp=$('paletteInput');
+    inp.addEventListener('input',function(){btIdx=0;renderPalette(inp.value);});
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='ArrowDown'){e.preventDefault();btIdx=Math.min(btIdx+1,btFiltered.length-1);renderPalette(inp.value);}
+      else if(e.key==='ArrowUp'){e.preventDefault();btIdx=Math.max(btIdx-1,0);renderPalette(inp.value);}
+      else if(e.key==='Enter'){e.preventDefault();runPalette();}
+      else if(e.key==='Escape'){e.preventDefault();closeOverlay();}
+    });
+    renderPalette('');
+    inp.focus();
+  }
+  function renderPalette(q){
+    q=String(q||'').trim().toLowerCase();
+    btFiltered=btActs.filter(function(a){return !q||a.label.toLowerCase().indexOf(q)>=0||a.hint.toLowerCase().indexOf(q)>=0;});
+    if(btIdx>=btFiltered.length)btIdx=Math.max(0,btFiltered.length-1);
+    var list=$('paletteList');
+    if(!btFiltered.length){list.innerHTML='<div class="palette-empty">没有匹配的命令</div>';return;}
+    list.innerHTML=btFiltered.map(function(a,i){return '<button type="button" class="palette-item'+(i===btIdx?' active':'')+'" data-i="'+i+'" role="option" aria-selected="'+(i===btIdx)+'"><span>'+esc(a.label)+'</span><span class="palette-hint">'+esc(a.hint)+'</span></button>';}).join('');
+    $$('#paletteList .palette-item').forEach(function(b){b.addEventListener('click',function(){btIdx=parseInt(b.getAttribute('data-i'),10);runPalette();});});
+    var act=document.querySelector('#paletteList .palette-item.active');
+    if(act&&act.scrollIntoView)act.scrollIntoView({block:'nearest'});
+  }
+  function runPalette(){var a=btFiltered[btIdx];closeOverlay();if(a)a.run();}
+  function isTyping(e){var t=e.target;if(!t)return false;var tag=(t.tagName||'').toLowerCase();return tag==='input'||tag==='textarea'||tag==='select'||t.isContentEditable;}
+  document.addEventListener('keydown',function(e){
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPalette();return;}
+    if(e.key==='Escape'){closeOverlay();return;}
+    if($('overlayMask'))return;
+    if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();if(!$('run').disabled)run();return;}
+    if(isTyping(e))return;
+    if(e.key==='?'){e.preventDefault();openBtHelp();}
+  });
+  $('btPalette').addEventListener('click',openPalette);
+  $('btHelp').addEventListener('click',openBtHelp);
+
+  // 给表单控件补 aria-label（页面已有可见 label 文本）
+  (function(){
+    var map={source:'数据源',preset:'标的预设',start:'开始日期',end:'结束日期',capital:'起始资金',rebalance:'再平衡规则',band:'偏离阈值',every_days:'每 N 天调仓',fee:'单边费率',risk_free:'无风险利率',cash_yield:'现金恒定收益',use_cache:'读写本地缓存',offline:'只用缓存不联网',refresh:'强制刷新行情'};
+    Object.keys(map).forEach(function(id){var n=$(id);if(n&&!n.getAttribute('aria-label'))n.setAttribute('aria-label',map[id]);});
+  })();
 
   function updateSourceCard(){
     var s=(meta.sources||{})[$('source').value];
@@ -726,6 +854,7 @@ footer b{color:var(--ink2)}
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='permanent_portfolio_values.csv';
     document.body.appendChild(a);a.click();document.body.removeChild(a);
     setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+    toast('已下载净值 CSV：permanent_portfolio_values.csv');
   });
 
   // 打开即载入示例持仓，可直接点运行

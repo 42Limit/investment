@@ -526,9 +526,12 @@
       }
       var de = e.target.closest('[data-del-exp]');
       if (de) {
+        if (!window.confirm('删除这条保存的实验记录？')) return;
         var expId = de.getAttribute('data-del-exp');
+        var prevExp = learn().experiments.slice();
         learn().experiments = learn().experiments.filter(function (x) { return x.id !== expId; });
-        persist(); renderRecords(); PD.toast('实验已删除');
+        persist(); renderRecords();
+        PD.toast('实验已删除', null, { label: '撤销', fn: function () { learn().experiments = prevExp; persist(); renderRecords(); PD.toast('已撤销删除'); } });
       }
     });
 

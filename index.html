@@ -44,10 +44,12 @@
       </div>
       <div class="topbar-actions">
         <span class="badge badge-demo" id="data-badge">演示数据 · 非真实行情</span>
-        <button class="btn btn-primary" id="btn-snapshot">记一笔快照</button>
-        <button class="btn btn-ghost" id="btn-export">导出</button>
-        <button class="btn btn-ghost" id="btn-import">导入</button>
-        <input type="file" id="file-input" accept="application/json,.json" hidden>
+        <button class="btn btn-ghost" id="btn-palette" type="button" title="命令面板（Ctrl / ⌘ + K）">⌘K 命令</button>
+        <button class="btn btn-ghost" id="btn-help" type="button" title="键盘快捷键（按 ? 键）">快捷键 ?</button>
+        <button class="btn btn-primary" id="btn-snapshot" type="button">记一笔快照</button>
+        <button class="btn btn-ghost" id="btn-export" type="button">导出</button>
+        <button class="btn btn-ghost" id="btn-import" type="button">导入</button>
+        <input type="file" id="file-input" accept="application/json,.json" aria-label="选择要导入的备份 JSON 文件" hidden>
       </div>
     </header>
 
@@ -438,7 +440,7 @@
 </div>
 
 <div id="modal-root"></div>
-<div id="toast" class="toast" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="app.js"></script>
 <script src="backtest-data.js"></script>
 <script src="learn.js"></script>

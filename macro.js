@@ -159,6 +159,7 @@
     var sy = function (v) { return pad.t + (yMax - v) / (yMax - yMin) * ph; };
 
     var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img' });
+    svg.setAttribute('aria-label', '折线图：' + (cfg.tipLabel || cfg.unit || '数值') + '，共 ' + points.length + ' 个观测');
 
     // 统一裁剪绘图区：显式设置 yMax/yMin 后，超出范围的线不会画到图外。
     var defs = svgEl('defs');
@@ -332,8 +333,9 @@
       legend.innerHTML = '';
       live.forEach(function (s) {
         var off = !!hidden[s.label];
-        var b = el('button', { class: 'lg-item' + (off ? ' off' : ''), type: 'button' });
+        var b = el('button', { class: 'lg-item' + (off ? ' off' : ''), type: 'button', 'aria-pressed': off ? 'false' : 'true' });
         b.title = '点击' + (off ? '显示' : '隐藏') + '「' + s.label + '」';
+        b.setAttribute('aria-label', (off ? '显示' : '隐藏') + '曲线「' + s.label + '」，最新值 ' + legendText(s));
         b.innerHTML = '<span class="lg-dot" style="background:' + s.color + '"></span>' +
           '<span class="lg-name">' + esc(s.label) + '</span>' +
           '<span class="lg-val">' + esc(legendText(s)) + '</span>';
@@ -378,6 +380,8 @@
       var sy = function (v) { return pad.t + (yMax - v) / (yMax - yMin) * ph; };
 
       var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H });
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', '折线图：' + vis.map(function (s) { return s.label; }).join('、') + '（可点击上方图例显示或隐藏曲线）');
 
       niceTicks(yMin, yMax, 5).forEach(function (v) {
         var y = sy(v);
@@ -720,6 +724,158 @@
     tx.textContent = text;
   }
 
+  /* ------------------------------------------------------------ 反馈 / 命令面板 / 快捷键 */
+
+  var toastTimer = null;
+  function toast(msg, kind) {
+    var t = $('#toast');
+    if (!t) {
+      t = el('div', { id: 'toast', class: 'toast', role: 'status', 'aria-live': 'polite' });
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.className = 'toast on' + (kind === 'err' ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.className = 'toast'; }, 3200);
+  }
+
+  var VIEW_NAMES = {
+    overview: '概览', series: '指标库', cycle: '周期定位', signals: '研究信号',
+    allocation: '周期配置', cross: '宏观—资产', index: '指数对标', dict: '数据字典'
+  };
+
+  function paletteActions() {
+    var acts = [];
+    Object.keys(VIEW_NAMES).forEach(function (k) {
+      acts.push({
+        label: '切换到「' + VIEW_NAMES[k] + '」', hint: '视图',
+        run: function () { setView(k); toast('已切换到「' + VIEW_NAMES[k] + '」'); }
+      });
+    });
+    acts.push({ label: '应用时间窗口', hint: '概览', run: function () { setView('overview'); applyDashRange(); } });
+    acts.push({ label: '重置为最近 15 年', hint: '概览', run: function () { setView('overview'); resetDashRange(); } });
+    acts.push({ label: '刷新全部宏观数据', hint: '概览', run: function () {
+      S.overview = null; S.cycle = null; S.dash = null; loadOverview(true); toast('正在重新读取数据…');
+    } });
+    acts.push({ label: '导出当前指标 CSV', hint: '指标库', run: function () { exportCsv(); } });
+    acts.push({ label: '刷新当前指标数据', hint: '指标库', run: function () { var b = $('#srRefresh'); if (b) b.click(); } });
+    acts.push({ label: '刷新指数行情', hint: '指数对标', run: function () { setView('index'); var b = $('#ixRefresh'); if (b) b.click(); } });
+    acts.push({ label: '打开组合回测工作台', hint: '页面', run: function () { location.href = '/backtest'; } });
+    acts.push({ label: '查看键盘快捷键', hint: '帮助', run: function () { openHelp(); } });
+    return acts;
+  }
+
+  function closeOverlay() {
+    var m = $('#overlayMask');
+    if (m) m.remove();
+  }
+
+  function openHelp() {
+    closeOverlay();
+    var rows = [
+      ['打开命令面板', ['Ctrl / ⌘', '+', 'K']],
+      ['切换视图（按顺序）', ['1', '…', '8']],
+      ['聚焦指标筛选框', ['/']],
+      ['显示快捷键说明', ['?']],
+      ['关闭弹层', ['Esc']],
+      ['选择 / 执行命令', ['↑', '↓', 'Enter']]
+    ];
+    var mask = el('div', { id: 'overlayMask', class: 'overlay-mask' });
+    mask.innerHTML = '<div class="palette" role="dialog" aria-modal="true" aria-label="键盘快捷键">' +
+      '<div class="palette-head">键盘快捷键</div>' +
+      '<ul class="shortcut-list">' + rows.map(function (r) {
+        return '<li><span>' + esc(r[0]) + '</span><span>' + r[1].map(function (k) {
+          return (k.length === 1 || k === 'Ctrl / ⌘' || k === 'Esc' || k === 'Enter') ? '<kbd>' + esc(k) + '</kbd>' : esc(k);
+        }).join(' ') + '</span></li>';
+      }).join('') + '</ul>' +
+      '<div class="palette-foot"><span><kbd>Esc</kbd> 关闭</span></div></div>';
+    mask.addEventListener('click', function (e) { if (e.target === mask) closeOverlay(); });
+    document.body.appendChild(mask);
+  }
+
+  var paletteActs = null, paletteIdx = 0, paletteFiltered = [];
+
+  function openPalette() {
+    closeOverlay();
+    paletteActs = paletteActions();
+    paletteIdx = 0;
+    var mask = el('div', { id: 'overlayMask', class: 'overlay-mask' });
+    mask.innerHTML = '<div class="palette" role="dialog" aria-modal="true" aria-label="命令面板">' +
+      '<input class="palette-input" id="paletteInput" type="text" placeholder="输入命令名称，例如 指标库 / 刷新 / 导出…" aria-label="搜索命令" autocomplete="off">' +
+      '<div class="palette-list" id="paletteList" role="listbox" aria-label="命令列表"></div>' +
+      '<div class="palette-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 执行</span><span><kbd>Esc</kbd> 关闭</span></div></div>';
+    mask.addEventListener('click', function (e) { if (e.target === mask) closeOverlay(); });
+    document.body.appendChild(mask);
+    var inp = $('#paletteInput');
+    inp.addEventListener('input', function () { paletteIdx = 0; renderPalette(inp.value); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); paletteIdx = Math.min(paletteIdx + 1, paletteFiltered.length - 1); renderPalette(inp.value); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); paletteIdx = Math.max(paletteIdx - 1, 0); renderPalette(inp.value); }
+      else if (e.key === 'Enter') { e.preventDefault(); runPalette(); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeOverlay(); }
+    });
+    renderPalette('');
+    inp.focus();
+  }
+
+  function renderPalette(q) {
+    q = String(q || '').trim().toLowerCase();
+    paletteFiltered = paletteActs.filter(function (a) {
+      return !q || a.label.toLowerCase().indexOf(q) >= 0 || a.hint.toLowerCase().indexOf(q) >= 0;
+    });
+    if (paletteIdx >= paletteFiltered.length) paletteIdx = Math.max(0, paletteFiltered.length - 1);
+    var list = $('#paletteList');
+    if (!paletteFiltered.length) { list.innerHTML = '<div class="palette-empty">没有匹配的命令</div>'; return; }
+    list.innerHTML = paletteFiltered.map(function (a, i) {
+      return '<button type="button" class="palette-item' + (i === paletteIdx ? ' active' : '') + '" data-i="' + i + '" role="option" aria-selected="' + (i === paletteIdx) + '">' +
+        '<span>' + esc(a.label) + '</span><span class="palette-hint">' + esc(a.hint) + '</span></button>';
+    }).join('');
+    $$('#paletteList .palette-item').forEach(function (b) {
+      b.addEventListener('click', function () { paletteIdx = parseInt(b.getAttribute('data-i'), 10); runPalette(); });
+    });
+    var act = $('#paletteList .palette-item.active');
+    if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
+  }
+
+  function runPalette() {
+    var a = paletteFiltered[paletteIdx];
+    closeOverlay();
+    if (a) a.run();
+  }
+
+  function isTyping(e) {
+    var t = e.target;
+    if (!t) return false;
+    var tag = (t.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable;
+  }
+
+  function syncPressed() {
+    $$('.seg button').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false');
+    });
+  }
+
+  function onGlobalKey(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(); return; }
+    if (e.key === 'Escape') { closeOverlay(); return; }
+    if ($('#overlayMask')) return;
+    if (isTyping(e)) return;
+    if (e.key === '?') { e.preventDefault(); openHelp(); return; }
+    if (e.key === '/') {
+      e.preventDefault();
+      if (S.view !== 'overview') setView('overview');
+      var inp = $('#ovSearch');
+      if (inp) { inp.focus(); if (inp.select) inp.select(); }
+      return;
+    }
+    if (/^[1-8]$/.test(e.key)) {
+      var keys = Object.keys(VIEW_NAMES);
+      var k = keys[parseInt(e.key, 10) - 1];
+      if (k) { e.preventDefault(); setView(k); toast('已切换到「' + VIEW_NAMES[k] + '」'); }
+    }
+  }
+
   /** 窗口尺寸变化后重绘当前视图的图表（SVG 宽度按容器实测值计算）。 */
   function redrawCurrent() {
     if (S.view === 'overview') { if (S.dash) renderDash(); }
@@ -766,7 +922,8 @@
       S.dash = d;
       setStatus('ok', '已连接');
       renderDash();
-    }).catch(function () { setStatus('err', '走势图读取失败'); });
+      toast('已应用时间窗口：' + sy + '–' + ey);
+    }).catch(function () { setStatus('err', '走势图读取失败'); toast('走势图读取失败', 'err'); });
   }
 
   function resetDashRange() {
@@ -777,7 +934,8 @@
       S.dash = d;
       setStatus('ok', '已连接');
       renderDash();
-    }).catch(function () { setStatus('err', '走势图读取失败'); });
+      toast('已恢复最近 15 年时间窗口');
+    }).catch(function () { setStatus('err', '走势图读取失败'); toast('走势图读取失败', 'err'); });
   }
 
   function loadOverview(force) {
@@ -1081,6 +1239,7 @@
     a.download = d.meta.id + '_' + d.range.end + '.csv';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    toast('已导出 CSV：' + d.meta.id + '_' + d.range.end + '.csv');
   }
 
   /* ------------------------------------------------------------ 周期定位 */
@@ -1730,6 +1889,7 @@
       S.srStartYear = sy; S.srEndYear = ey;
       $$('#srRange button').forEach(function (x) { x.classList.remove('on'); });
       renderSeries();
+      toast('已应用时间范围：' + sy + '–' + ey);
     });
     $$('#crRollBench button').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -1761,9 +1921,14 @@
       if (!S.selId) return;
       setStatus('busy', '刷新 ' + S.selId + '…');
       api('/api/macro/series?id=' + encodeURIComponent(S.selId) + '&refresh=1')
-        .then(function (d) { S.series = d; setStatus('ok', '已刷新'); renderSeries(); })
-        .catch(function (e) { setStatus('err', '刷新失败'); alert('刷新失败：' + e.message); });
+        .then(function (d) { S.series = d; setStatus('ok', '已刷新'); renderSeries(); toast('已刷新 ' + S.selId + ' 数据'); })
+        .catch(function (e) { setStatus('err', '刷新失败'); toast('刷新失败：' + e.message, 'err'); });
     });
+
+    $('#openPalette').addEventListener('click', openPalette);
+    $('#openHelp').addEventListener('click', openHelp);
+    document.addEventListener('keydown', onGlobalKey);
+    document.addEventListener('click', function () { setTimeout(syncPressed, 0); });
 
     var rt = null;
     window.addEventListener('resize', function () {
@@ -1776,6 +1941,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     bind();
+    syncPressed();
     window.addEventListener('hashchange', function () {
       var v = location.hash.replace('#', '');
       if (v && v !== S.view) setView(v);
