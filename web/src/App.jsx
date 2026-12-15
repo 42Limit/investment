@@ -9,21 +9,23 @@ import CrossView from './views/CrossView.jsx';
 import IndexView from './views/IndexView.jsx';
 import DictView from './views/DictView.jsx';
 import BacktestView from './views/BacktestView.jsx';
+import PortfolioView from './views/PortfolioView.jsx';
 
 const VIEW_NAMES = {
   overview: '概览', series: '指标库', cycle: '周期定位', signals: '研究信号',
   allocation: '周期配置', cross: '宏观—资产', index: '指数对标', dict: '数据字典',
-  backtest: '组合回测'
+  backtest: '组合回测', portfolio: '持仓'
 };
 const VIEW_KEYS = Object.keys(VIEW_NAMES);
 const VIEW_COMPONENTS = {
   overview: OverviewView, series: SeriesView, cycle: CycleView, signals: SignalsView,
   allocation: AllocationView, cross: CrossView, index: IndexView, dict: DictView,
-  backtest: BacktestView
+  backtest: BacktestView, portfolio: PortfolioView
 };
 
 function initialView() {
   if (typeof location !== 'undefined' && /^\/backtest(\/|$)/.test(location.pathname)) return 'backtest';
+  if (typeof location !== 'undefined' && /^\/portfolio(\/|$)/.test(location.pathname)) return 'portfolio';
   const h = (typeof location !== 'undefined' ? location.hash.replace('#', '') : '');
   return VIEW_NAMES[h] ? h : 'overview';
 }
@@ -168,6 +170,14 @@ export default function App() {
     list.push({ label: '刷新指数行情', hint: '指数对标', run: () => withView('index', () => { if (actions.current.refreshIndex) actions.current.refreshIndex(); }) });
     list.push({ label: '运行回测', hint: '组合回测', run: () => withView('backtest', () => { if (actions.current.runBacktest) actions.current.runBacktest(); }) });
     list.push({ label: '下载回测净值 CSV', hint: '组合回测', run: () => withView('backtest', () => { if (actions.current.downloadBacktestCsv) actions.current.downloadBacktestCsv(); }) });
+    list.push({ label: '记一笔快照', hint: '持仓', run: () => withView('portfolio', () => { if (actions.current.portfolioNewSnapshot) actions.current.portfolioNewSnapshot(); }) });
+    list.push({ label: '新增持仓', hint: '持仓', run: () => withView('portfolio', () => { if (actions.current.portfolioNewHolding) actions.current.portfolioNewHolding(); }) });
+    list.push({ label: '新增流水', hint: '持仓', run: () => withView('portfolio', () => { if (actions.current.portfolioNewTrade) actions.current.portfolioNewTrade(); }) });
+    list.push({ label: '调整目标配置', hint: '持仓', run: () => withView('portfolio', () => { if (actions.current.portfolioEditTarget) actions.current.portfolioEditTarget(); }) });
+    list.push({ label: '导出持仓备份 JSON', hint: '持仓', run: () => withView('portfolio', () => { if (actions.current.portfolioExport) actions.current.portfolioExport(); }) });
+    list.push({ label: '导入持仓备份 JSON', hint: '持仓', run: () => withView('portfolio', () => { if (actions.current.portfolioImport) actions.current.portfolioImport(); }) });
+    list.push({ label: '载入演示样本', hint: '持仓', run: () => withView('portfolio', () => { if (actions.current.portfolioDemo) actions.current.portfolioDemo(); }) });
+    list.push({ label: '清空持仓全部数据', hint: '持仓', run: () => withView('portfolio', () => { if (actions.current.portfolioClear) actions.current.portfolioClear(); }) });
     list.push({ label: '查看键盘快捷键', hint: '帮助', run: () => setOverlay('help') });
     return list;
   }, [setView, toast, withView]);

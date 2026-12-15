@@ -67,13 +67,18 @@ CI 已接入 GitHub Actions：push 到 `main` 或提 PR 时自动跑同一套测
 
 ## 前端（React）
 
-研究台（`/`，8 个视图）已迁到 **React 18 + Vite**，源码在 `web/`：
+三个页面已全部合并为同一个 **React 18 + Vite** 应用（源码在 `web/`），顶栏导航统一切换：
 
-- 开发：`cd web && npm install && npm run dev`（`/api` 代理到 `127.0.0.1:8000`）
-- 构建：`cd web && npm run build`，产物内联成单文件 `web/dist/index.html`，网关 `/` 优先托管它，旧 `macro_ui.html` 留作兜底
+- 研究台（`/`）：概览、指标库、周期定位、研究信号、周期配置、宏观—资产、指数对标、数据字典
+- 组合回测（`/backtest` 或导航项「组合回测」）
+- 持仓工作台（`/portfolio` 或导航项「持仓」）：总览、投资课堂、持仓明细、资产配置、记录与流水、数据与设置
+
+开发与构建：
+
+- `cd web && npm install && npm run dev`（`/api` 代理到 `127.0.0.1:8000`）
+- `cd web && npm run build`，产物内联成单文件 `web/dist/index.html`，网关 `/`、`/backtest`、`/portfolio` 优先托管它
 - `web/dist/index.html` 需要提交进仓库，Dockerfile 直接拷贝，镜像构建不需要 Node
-
-回测工作台（`/backtest`）与持仓工作台（`/portfolio`）目前仍是原版静态页（`backtest_ui.html`、`index.html`）。
+- 旧静态页（`macro_ui.html`、`backtest_ui.html`、`index.html` 等）保留作兜底，不再被正常路径引用
 
 ## 数据源与口径
 
