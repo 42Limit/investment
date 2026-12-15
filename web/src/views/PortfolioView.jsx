@@ -253,7 +253,8 @@ export default function PortfolioView() {
   const app = useApp();
   const [state, setState] = useState(() => {
     let s = loadState();
-    if (!s) { s = demoState(); saveState(s); }
+    // 首次进入不预置演示持仓；浏览器里残留的演示样本也清掉，演示数据只能手动载入
+    if (!s || s.demo) { s = emptyState(); saveState(s); }
     return s;
   });
   const [pv, setPv] = useState('overview');
