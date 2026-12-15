@@ -24,24 +24,23 @@ const DEFAULT_HOLDS = [];
 let holdSeq = 0;
 function withId(r) { holdSeq += 1; return { ...r, _id: holdSeq }; }
 
-// 选项文字保持简短，避免原生下拉在窄侧栏里被截断；完整说明见下方 source-card / preset-hint
 const SOURCES = [
-  ['classic', 'classic · 全球长历史'],
-  ['fred', 'fred · FRED 宏观序列'],
-  ['akshare', 'akshare · 东方财富 A 股'],
-  ['sina', 'sina · 新浪财经 A 股'],
-  ['yfinance', 'yfinance · Yahoo 美股'],
-  ['auto', 'auto · 自动依次尝试']
+  ['classic', 'classic · 全球长历史（学术一手）'],
+  ['fred', 'fred · 圣路易斯联储宏观序列（官方一手）'],
+  ['akshare', 'akshare · 东方财富（A 股）'],
+  ['sina', 'sina · 新浪财经（A 股备选）'],
+  ['yfinance', 'yfinance · Yahoo（美股）'],
+  ['auto', 'auto · 东财→新浪→Yahoo 依次尝试']
 ];
 const PRESETS = [
   ['', '跟随函数默认'],
-  ['cn', 'cn · 沪深300 等 4 腿'],
-  ['cn_etf', 'cn_etf · 场内 ETF 4 腿'],
-  ['us', 'us · SPY/TLT/GLD/BIL'],
-  ['us_6040', 'us_6040 · SPY/TLT'],
-  ['fred_macro', 'fred_macro · 宏观 3 腿'],
-  ['nasdaq', 'nasdaq · 纳斯达克综合'],
-  ['nasdaq_100', 'nasdaq_100 · 纳斯达克100']
+  ['cn', 'cn · 沪深300 / 黄金 / 国开债 / 余额宝（4 腿）'],
+  ['cn_etf', 'cn_etf · 沪深300 / 黄金 / 国债 / 货币 ETF（4 腿）'],
+  ['us', 'us · SPY / TLT / GLD / BIL（4 腿）'],
+  ['us_6040', 'us_6040 · SPY / TLT（2 腿）'],
+  ['fred_macro', 'fred_macro · SP500 / DGS10 / DTB3（3 腿）'],
+  ['nasdaq', 'nasdaq · 纳斯达克综合指数（1971 起，1 腿）'],
+  ['nasdaq_100', 'nasdaq_100 · 纳斯达克100指数（1986 起，1 腿）']
 ];
 
 function esc(s) {
@@ -371,6 +370,7 @@ export default function BacktestView() {
 
         <div className="layout">
           <aside className="sidebar">
+            <div className="sidebar-title"><span>▶</span>回测参数</div>
             <div className="grp">
               <div className="grp-title"><span className="grp-num">1</span>数据与标的</div>
               <div className="row">
@@ -644,16 +644,17 @@ export default function BacktestView() {
                 </details>
               </div>
             ) : null}
+
+            <div className="bt-foot">
+              <div className="foot-inner">
+                <b>口径</b>：classic 为月频总回报口径，数据末端 2023-08，1971 年前黄金为官方固定价，不含管理费 / 税负 / 滑点。其他数据源以函数返回为准。<br />
+                <b>数据新鲜度</b>：行情缓存不会自动更新。若报告显示数据末端早于你选的结束日，收益数字没有包含那段行情。东财限流时场外基金（cn 预设）可能刷不动，可改用 <code>sina</code> 源 + <code>cn_etf</code> 预设（全部场内 ETF，新浪接口通常可用）。<br />
+                <b>免责声明</b>：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。
+              </div>
+            </div>
           </main>
         </div>
 
-        <div className="bt-foot">
-          <div className="foot-inner">
-            <b>口径</b>：classic 为月频总回报口径，数据末端 2023-08，1971 年前黄金为官方固定价，不含管理费 / 税负 / 滑点。其他数据源以函数返回为准。<br />
-            <b>数据新鲜度</b>：行情缓存不会自动更新。若报告显示数据末端早于你选的结束日，收益数字没有包含那段行情。东财限流时场外基金（cn 预设）可能刷不动，可改用 <code>sina</code> 源 + <code>cn_etf</code> 预设（全部场内 ETF，新浪接口通常可用）。<br />
-            <b>免责声明</b>：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。
-          </div>
-        </div>
       </div>
     </section>
   );

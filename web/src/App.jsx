@@ -255,11 +255,13 @@ export default function App() {
           );
         })}
 
-        <div className="foot">
-          <b>宏观经济研究工作台</b> · 数据来源 FRED（Federal Reserve Bank of St. Louis）公开序列，属官方一手统计。
-          所有派生指标（同比、环比、滚动分位、象限定位、相关系数）均由原始观测直接计算，不含插补、外推或估算。
-          本工具用于数据呈现与研究记录，不构成任何投资建议。
-        </div>
+        {view !== 'backtest' && view !== 'portfolio' && (
+          <div className="foot">
+            <b>宏观经济研究工作台</b> · 数据来源 FRED（Federal Reserve Bank of St. Louis）公开序列，属官方一手统计。
+            所有派生指标（同比、环比、滚动分位、象限定位、相关系数）均由原始观测直接计算，不含插补、外推或估算。
+            本工具用于数据呈现与研究记录，不构成任何投资建议。
+          </div>
+        )}
       </main>
 
       <div
