@@ -19,13 +19,7 @@ const ASSET_CATALOG = [
   { name: '短期美债', code: 'BIL', label: '短期美债 ETF · BIL（美股）', kw: '短债 美债 现金 美股 BIL' }
 ];
 
-const DEFAULT_HOLDS = [
-  { name: '纳斯达克100ETF', symbol: '513100', weight: 50 },
-  { name: '黄金', symbol: '518880', weight: 15 },
-  { name: '半导体', symbol: '512480', weight: 10 },
-  { name: '机器人', symbol: '562500', weight: 9 },
-  { name: '海外基金', symbol: '513050', weight: 1 }
-];
+const DEFAULT_HOLDS = [];
 
 let holdSeq = 0;
 function withId(r) { holdSeq += 1; return { ...r, _id: holdSeq }; }
@@ -440,6 +434,11 @@ export default function BacktestView() {
               <div className="hold-table">
                 <div className="hold-head"><span>资产名 / 权重%</span><span>标的代码（可下拉选）</span></div>
                 <div id="hold-rows">
+                  {!rows.length ? (
+                    <div className="empty-inline" style={{ padding: '14px 9px' }}>
+                      还没有持仓行。点下方「+ 添加一行」手动填写，或在上方选一个标的预设。
+                    </div>
+                  ) : null}
                   {rows.map((r, i) => {
                     const known = catalogLabel(r.symbol);
                     const openName = openChoices && openChoices.i === i && openChoices.field === 'name';

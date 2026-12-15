@@ -82,8 +82,12 @@ def test_research_index_view_has_table():
 def test_backtest_page_loads_with_holdings():
     page = new_page()
     goto("/backtest")
-    assert page.locator("#hold-rows .hold-row").count() >= 5
+    # 默认不预置示例持仓
+    assert page.locator("#hold-rows .hold-row").count() == 0
     assert page.locator("#run").is_visible()
+    # 可以手动加一行
+    page.locator("#add-hold").click()
+    assert page.locator("#hold-rows .hold-row").count() == 1
     assert_no_js_errors()
 
 
@@ -91,6 +95,7 @@ def test_asset_name_autocomplete():
     """资产名输入「纳」应弹出包含纳斯达克的候选，点选后代码自动填入。"""
     page = new_page()
     goto("/backtest")
+    page.locator("#add-hold").click()
     name_input = page.locator("#hold-rows .hold-row").first.locator(".h-name")
     name_input.fill("纳")
     page.wait_for_timeout(300)
@@ -109,6 +114,8 @@ def test_symbol_autocomplete():
     """标的代码框输入「黄金」也应弹出候选。"""
     page = new_page()
     goto("/backtest")
+    page.locator("#add-hold").click()
+    page.locator("#add-hold").click()
     sym = page.locator("#hold-rows .hold-row").nth(1).locator(".h-sym")
     sym.fill("黄金")
     page.wait_for_timeout(300)
@@ -120,14 +127,14 @@ def test_symbol_autocomplete():
 def test_weight_sum_updates():
     page = new_page()
     goto("/backtest")
+    page.locator("#add-hold").click()
     w = page.locator("#hold-rows .hold-row").first.locator(".h-w")
     before = page.locator("#weight-sum").inner_text()
     w.fill("60")
     page.wait_for_timeout(200)
     after = page.locator("#weight-sum").inner_text()
     assert before != after, f"改权重后合计应变化：{before} -> {after}"
-    # 默认合计 85，首行 50 改成 60 后应为 95
-    assert "合计" in after and "95" in after, after
+    assert "合计" in after and "60" in after, after
     assert_no_js_errors()
 
 
