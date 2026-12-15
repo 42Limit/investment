@@ -292,7 +292,8 @@
 
   /**
    * 多序列折线图。seriesList: [{ points:[[dateStr,val]], color, label }]
-   * cfg: { height, unit, yFmt, tipFmt, zeroLine }
+   * cfg: { height, unit, yFmt, tipFmt, legendFmt, zeroLine }
+   * 图例可点击：点一下隐藏该曲线（Y 轴按可见曲线自动重算），再点恢复；图例同时显示最新值。
    */
   function multiLineChart(host, seriesList, cfg) {
     cfg = cfg || {};
@@ -302,130 +303,183 @@
       host.appendChild(el('div', { class: 'state', html: '<h3>没有可绘制的观测</h3>' }));
       return;
     }
+    var hidden = host._hidden || (host._hidden = {});
+    var names = {};
+    live.forEach(function (s) {
+      s._t = s.points.map(function (p) { return parseDate(p[0]); });
+      names[s.label] = 1;
+    });
+    Object.keys(hidden).forEach(function (k) { if (!names[k]) delete hidden[k]; });
+
     var W = Math.max(320, host.clientWidth || 640);
     var H = cfg.height || 260;
-    var pad = { l: 52, r: 14, t: 30, b: 26 };
-    var pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
 
-    var all = [];
-    live.forEach(function (s) { s._t = s.points.map(function (p) { return parseDate(p[0]); }); all = all.concat(s.points.map(function (p) { return p[1]; })); });
-    var t0 = Math.min.apply(null, live.map(function (s) { return s._t[0]; }));
-    var t1 = Math.max.apply(null, live.map(function (s) { return s._t[s._t.length - 1]; }));
-    if (t0 === t1) { t0 -= 86400000; t1 += 86400000; }
-
-    var yMin = Math.min.apply(null, all), yMax = Math.max.apply(null, all);
-    if (cfg.zeroLine) { yMin = Math.min(yMin, 0); yMax = Math.max(yMax, 0); }
-    if (cfg.refLine != null) { yMin = Math.min(yMin, cfg.refLine); yMax = Math.max(yMax, cfg.refLine); }
-    var pdy = (yMax - yMin) * 0.12 || Math.abs(yMax || 1) * 0.1;
-    yMin -= pdy; yMax += pdy;
-
-    var sx = function (t) { return pad.l + (t - t0) / (t1 - t0) * pw; };
-    var sy = function (v) { return pad.t + (yMax - v) / (yMax - yMin) * ph; };
-
-    var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H });
-
-    niceTicks(yMin, yMax, 5).forEach(function (v) {
-      var y = sy(v);
-      if (y < pad.t - 1 || y > pad.t + ph + 1) return;
-      svg.appendChild(svgEl('line', { x1: pad.l, x2: pad.l + pw, y1: y, y2: y, stroke: '#e5e7eb' }));
-      var t = svgEl('text', { x: pad.l - 8, y: y + 3.5, 'text-anchor': 'end', fill: '#64748b', 'font-size': 10.5 });
-      t.textContent = cfg.yFmt ? cfg.yFmt(v) : fmtNum(v, 1);
-      svg.appendChild(t);
-    });
-    dateTicks(t0, t1, 6).forEach(function (tk) {
-      var x = sx(tk[0]);
-      if (x < pad.l - 2 || x > pad.l + pw + 2) return;
-      var t = svgEl('text', { x: x, y: pad.t + ph + 16, 'text-anchor': 'middle', fill: '#64748b', 'font-size': 10.5 });
-      t.textContent = tk[1];
-      svg.appendChild(t);
-    });
-    svg.appendChild(svgEl('line', { x1: pad.l, x2: pad.l + pw, y1: pad.t + ph, y2: pad.t + ph, stroke: '#cbd5e1' }));
-
-    if (cfg.refLine != null && isFinite(cfg.refLine)) {
-      var ry = sy(cfg.refLine);
-      svg.appendChild(svgEl('line', {
-        x1: pad.l, x2: pad.l + pw, y1: ry, y2: ry,
-        stroke: '#94a3b8', 'stroke-dasharray': '4 4'
-      }));
-      var rlt = svgEl('text', {
-        x: pad.l + 4, y: ry - 5, 'text-anchor': 'start',
-        fill: '#64748b', 'font-size': 10
-      });
-      rlt.textContent = cfg.refLabel || '基准';
-      svg.appendChild(rlt);
-    }
-
-    live.forEach(function (s) {
-      var d = '';
-      for (var i = 0; i < s.points.length; i++) {
-        d += (i ? 'L' : 'M') + sx(s._t[i]).toFixed(1) + ',' + sy(s.points[i][1]).toFixed(1);
-      }
-      svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: s.color, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }));
-    });
-
-    // 图例放在绘图区上方的留白带里，不压住数据；放不下时自动换行
-    var lx = pad.l, ly = pad.t - 12;
-    live.forEach(function (s) {
-      var need = 30 + s.label.length * 11;
-      if (lx + need > pad.l + pw + 1 && lx > pad.l) { lx = pad.l; ly += 15; }
-      svg.appendChild(svgEl('line', { x1: lx, x2: lx + 14, y1: ly, y2: ly, stroke: s.color, 'stroke-width': 2 }));
-      var t = svgEl('text', { x: lx + 19, y: ly + 3.5, fill: '#475569', 'font-size': 10.5 });
-      t.textContent = s.label;
-      svg.appendChild(t);
-      lx += need;
-    });
-
-    var overlay = svgEl('rect', { x: pad.l, y: pad.t, width: pw, height: ph, fill: 'transparent' });
-    svg.appendChild(overlay);
-    var vline = svgEl('line', { y1: pad.t, y2: pad.t + ph, stroke: '#94a3b8', 'stroke-dasharray': '3 3', opacity: 0 });
-    svg.appendChild(vline);
-    var dots = live.map(function (s) {
-      var c = svgEl('circle', { r: 3, fill: '#fff', stroke: s.color, 'stroke-width': 2, opacity: 0 });
-      svg.appendChild(c);
-      return c;
-    });
+    var legend = el('div', { class: 'chart-legend' });
+    var canvas = el('div', { class: 'chart-canvas' });
     var tip = el('div', { class: 'tip' });
-    host.appendChild(svg);
-    host.appendChild(tip);
+    host.appendChild(legend);
+    canvas.appendChild(tip);
+    host.appendChild(canvas);
 
-    function nearest(s, target) {
-      var bi = 0, best = Infinity;
-      for (var k = 0; k < s._t.length; k++) {
-        var dd = Math.abs(s._t[k] - target);
-        if (dd < best) { best = dd; bi = k; }
-      }
-      return bi;
+    function legendText(s) {
+      var v = s.points[s.points.length - 1][1];
+      if (cfg.legendFmt) return cfg.legendFmt(v);
+      if (cfg.tipFmt) return cfg.tipFmt(v);
+      return fmtNum(v, 2);
     }
 
-    overlay.addEventListener('mousemove', function (e) {
-      var rect = svg.getBoundingClientRect();
-      var scale = rect.width / W;
-      var mx = (e.clientX - rect.left) / scale;
-      var target = t0 + (mx - pad.l) / pw * (t1 - t0);
-      var anchorIdx = nearest(live[0], target);
-      var anchorT = live[0]._t[anchorIdx];
-      var px = sx(anchorT);
-      vline.setAttribute('x1', px); vline.setAttribute('x2', px); vline.setAttribute('opacity', 1);
-      var lines = ['<b>' + esc(fmtDate(live[0].points[anchorIdx][0])) + '</b>'];
-      live.forEach(function (s, i) {
-        var k = nearest(s, anchorT);
-        var y = sy(s.points[k][1]);
-        dots[i].setAttribute('cx', sx(s._t[k]));
-        dots[i].setAttribute('cy', y);
-        dots[i].setAttribute('opacity', 1);
-        lines.push('<span style="color:' + s.color + '">■</span> ' + esc(s.label) + ' <b>' +
-          (cfg.tipFmt ? cfg.tipFmt(s.points[k][1]) : fmtNum(s.points[k][1], 2)) + '</b>');
+    function buildLegend() {
+      legend.innerHTML = '';
+      live.forEach(function (s) {
+        var off = !!hidden[s.label];
+        var b = el('button', { class: 'lg-item' + (off ? ' off' : ''), type: 'button' });
+        b.title = '点击' + (off ? '显示' : '隐藏') + '「' + s.label + '」';
+        b.innerHTML = '<span class="lg-dot" style="background:' + s.color + '"></span>' +
+          '<span class="lg-name">' + esc(s.label) + '</span>' +
+          '<span class="lg-val">' + esc(legendText(s)) + '</span>';
+        b.addEventListener('click', function () {
+          if (hidden[s.label]) delete hidden[s.label];
+          else hidden[s.label] = 1;
+          draw();
+        });
+        legend.appendChild(b);
       });
-      tip.innerHTML = lines.join('<br>');
-      tip.style.left = (px * scale) + 'px';
-      tip.style.top = (pad.t * scale) + 'px';
-      tip.classList.add('on');
-    });
-    overlay.addEventListener('mouseleave', function () {
-      vline.setAttribute('opacity', 0);
-      dots.forEach(function (d) { d.setAttribute('opacity', 0); });
+    }
+
+    function draw() {
+      buildLegend();
+      canvas.innerHTML = '';
+      canvas.appendChild(tip);
       tip.classList.remove('on');
-    });
+      var vis = live.filter(function (s) { return !hidden[s.label]; });
+      if (!vis.length) {
+        canvas.appendChild(el('div', {
+          class: 'state', style: 'height:' + H + 'px',
+          html: '<h3>所有曲线已隐藏</h3><p>点击上方图例恢复显示。</p>'
+        }));
+        return;
+      }
+      var pad = { l: 52, r: 16, t: 14, b: 26 };
+      var pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      var all = [];
+      vis.forEach(function (s) { all = all.concat(s.points.map(function (p) { return p[1]; })); });
+      var t0 = Math.min.apply(null, vis.map(function (s) { return s._t[0]; }));
+      var t1 = Math.max.apply(null, vis.map(function (s) { return s._t[s._t.length - 1]; }));
+      if (t0 === t1) { t0 -= 86400000; t1 += 86400000; }
+
+      var yMin = Math.min.apply(null, all), yMax = Math.max.apply(null, all);
+      if (cfg.zeroLine) { yMin = Math.min(yMin, 0); yMax = Math.max(yMax, 0); }
+      if (cfg.refLine != null) { yMin = Math.min(yMin, cfg.refLine); yMax = Math.max(yMax, cfg.refLine); }
+      var pdy = (yMax - yMin) * 0.12 || Math.abs(yMax || 1) * 0.1;
+      yMin -= pdy; yMax += pdy;
+
+      var sx = function (t) { return pad.l + (t - t0) / (t1 - t0) * pw; };
+      var sy = function (v) { return pad.t + (yMax - v) / (yMax - yMin) * ph; };
+
+      var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H });
+
+      niceTicks(yMin, yMax, 5).forEach(function (v) {
+        var y = sy(v);
+        if (y < pad.t - 1 || y > pad.t + ph + 1) return;
+        svg.appendChild(svgEl('line', { x1: pad.l, x2: pad.l + pw, y1: y, y2: y, stroke: '#e5e7eb' }));
+        var t = svgEl('text', { x: pad.l - 8, y: y + 3.5, 'text-anchor': 'end', fill: '#64748b', 'font-size': 10.5, 'font-family': 'var(--mono)' });
+        t.textContent = cfg.yFmt ? cfg.yFmt(v) : fmtNum(v, 1);
+        svg.appendChild(t);
+      });
+      dateTicks(t0, t1, 6).forEach(function (tk) {
+        var x = sx(tk[0]);
+        if (x < pad.l - 2 || x > pad.l + pw + 2) return;
+        var t = svgEl('text', { x: x, y: pad.t + ph + 16, 'text-anchor': 'middle', fill: '#64748b', 'font-size': 10.5, 'font-family': 'var(--mono)' });
+        t.textContent = tk[1];
+        svg.appendChild(t);
+      });
+      svg.appendChild(svgEl('line', { x1: pad.l, x2: pad.l + pw, y1: pad.t + ph, y2: pad.t + ph, stroke: '#cbd5e1' }));
+
+      if (cfg.refLine != null && isFinite(cfg.refLine)) {
+        var ry = sy(cfg.refLine);
+        svg.appendChild(svgEl('line', {
+          x1: pad.l, x2: pad.l + pw, y1: ry, y2: ry,
+          stroke: '#94a3b8', 'stroke-dasharray': '4 4'
+        }));
+        var rlt = svgEl('text', {
+          x: pad.l + 4, y: ry - 5, 'text-anchor': 'start',
+          fill: '#64748b', 'font-size': 10
+        });
+        rlt.textContent = cfg.refLabel || '基准';
+        svg.appendChild(rlt);
+      }
+
+      vis.forEach(function (s) {
+        var d = '';
+        for (var i = 0; i < s.points.length; i++) {
+          d += (i ? 'L' : 'M') + sx(s._t[i]).toFixed(1) + ',' + sy(s.points[i][1]).toFixed(1);
+        }
+        svg.appendChild(svgEl('path', {
+          d: d, fill: 'none', stroke: s.color, 'stroke-width': 2.2,
+          'stroke-linejoin': 'round', 'stroke-linecap': 'round', opacity: .95
+        }));
+        var li = s.points.length - 1;
+        if (s.points[li][1] >= yMin && s.points[li][1] <= yMax) {
+          svg.appendChild(svgEl('circle', {
+            cx: sx(s._t[li]), cy: sy(s.points[li][1]), r: 3.2,
+            fill: s.color, stroke: '#fff', 'stroke-width': 1.5
+          }));
+        }
+      });
+
+      var overlay = svgEl('rect', { x: pad.l, y: pad.t, width: pw, height: ph, fill: 'transparent' });
+      svg.appendChild(overlay);
+      var vline = svgEl('line', { y1: pad.t, y2: pad.t + ph, stroke: '#94a3b8', 'stroke-dasharray': '3 3', opacity: 0 });
+      svg.appendChild(vline);
+      var dots = vis.map(function (s) {
+        var c = svgEl('circle', { r: 3.6, fill: '#fff', stroke: s.color, 'stroke-width': 2, opacity: 0 });
+        svg.appendChild(c);
+        return c;
+      });
+      canvas.insertBefore(svg, tip);
+
+      function nearest(s, target) {
+        var bi = 0, best = Infinity;
+        for (var k = 0; k < s._t.length; k++) {
+          var dd = Math.abs(s._t[k] - target);
+          if (dd < best) { best = dd; bi = k; }
+        }
+        return bi;
+      }
+
+      overlay.addEventListener('mousemove', function (e) {
+        var rect = svg.getBoundingClientRect();
+        var scale = rect.width / W;
+        var mx = (e.clientX - rect.left) / scale;
+        var target = t0 + (mx - pad.l) / pw * (t1 - t0);
+        var anchorIdx = nearest(vis[0], target);
+        var anchorT = vis[0]._t[anchorIdx];
+        var px = sx(anchorT);
+        vline.setAttribute('x1', px); vline.setAttribute('x2', px); vline.setAttribute('opacity', 1);
+        var lines = ['<b>' + esc(fmtDate(vis[0].points[anchorIdx][0])) + '</b>'];
+        vis.forEach(function (s, i) {
+          var k = nearest(s, anchorT);
+          var y = sy(s.points[k][1]);
+          dots[i].setAttribute('cx', sx(s._t[k]));
+          dots[i].setAttribute('cy', y);
+          dots[i].setAttribute('opacity', 1);
+          lines.push('<span style="color:' + s.color + '">●</span> ' + esc(s.label) + ' <b>' +
+            (cfg.tipFmt ? cfg.tipFmt(s.points[k][1]) : fmtNum(s.points[k][1], 2)) + '</b>');
+        });
+        tip.innerHTML = lines.join('<br>');
+        tip.style.left = (px * scale) + 'px';
+        tip.style.top = (pad.t * scale) + 'px';
+        tip.classList.add('on');
+      });
+      overlay.addEventListener('mouseleave', function () {
+        vline.setAttribute('opacity', 0);
+        dots.forEach(function (d) { d.setAttribute('opacity', 0); });
+        tip.classList.remove('on');
+      });
+    }
+
+    draw();
   }
 
   function dateTicks(t0, t1, n) {
@@ -1183,6 +1237,7 @@
       height: 390,
       refLine: 100, refLabel: '起点 100',
       yFmt: function (v) { return fmtNum(v, 0); },
+      legendFmt: function (v) { return fmtNum(v, 1); },
       tipFmt: function (v) { return fmtNum(v, 2) + ' (' + fmtSigned(v - 100, 1, '%') + ')'; }
     });
     $('#ixChartSub').textContent = '起点 = 100 · ' + d.range.start + ' 至 ' + d.range.end +

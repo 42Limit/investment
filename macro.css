@@ -283,6 +283,22 @@ table.tbl .grp-row td{
 
 .chart-box{position:relative;width:100%}
 .chart-box svg{display:block;width:100%;height:auto}
+.chart-canvas{position:relative;width:100%}
+.chart-legend{display:flex;flex-wrap:wrap;gap:6px 8px;margin-bottom:12px}
+.lg-item{
+  display:inline-flex;align-items:center;gap:6px;
+  border:1px solid var(--line);background:var(--panel);cursor:pointer;
+  padding:3px 10px 3px 8px;border-radius:999px;font-size:12px;color:var(--ink2);
+  transition:background .12s,border-color .12s,opacity .12s;
+}
+.lg-item:hover{border-color:var(--accent);background:var(--accent-soft)}
+.lg-dot{width:10px;height:10px;border-radius:50%;flex:0 0 10px}
+.lg-name{font-weight:500;white-space:nowrap}
+.lg-val{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.lg-item.off{opacity:.45;background:var(--panel2)}
+.lg-item.off .lg-dot{background:transparent!important;border:2px solid var(--faint)}
+.lg-item.off .lg-name{text-decoration:line-through}
+.lg-item.off .lg-val{opacity:.6}
 .tip{
   position:absolute;pointer-events:none;z-index:10;
   background:rgba(30,58,138,.96);color:#eef4fa;
