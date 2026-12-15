@@ -59,6 +59,19 @@ jobs:
             echo "=== 容器状态 ==="
             docker compose ps
             echo "=== 网关健康检查 ==="
+            # 容器刚重建，网关需要几秒才监听；轮询等待，不能起来就立刻 curl
+            ready=0
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:8000/health >/dev/null 2>&1; then
+                ready=1
+                break
+              fi
+              sleep 2
+            done
+            if [ "$ready" -ne 1 ]; then
+              echo "!! 网关 60 秒内未就绪，查看日志：cd ~/investment/server && docker compose logs gateway"
+              exit 1
+            fi
             curl -fsS http://127.0.0.1:8000/health
             echo ""
             echo "部署完成"
