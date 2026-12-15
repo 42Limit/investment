@@ -206,11 +206,14 @@ async def _forward(method: str, service: str, endpoint: str, request: Request):
 WEB_DIST = ROOT_DIR / "web" / "dist"
 
 
+NO_STORE = {"Cache-Control": "no-store, no-cache, must-revalidate"}
+
+
 @app.get("/")
 async def root():
     react_index = WEB_DIST / "index.html"
     p = react_index if react_index.exists() else ROOT_DIR / "macro_ui.html"
-    return FileResponse(p) if p.exists() else JSONResponse({"ok": False, "error": "前端文件缺失"}, 404)
+    return FileResponse(p, headers=NO_STORE) if p.exists() else JSONResponse({"ok": False, "error": "前端文件缺失"}, 404)
 
 
 @app.get("/assets/{path:path}")
@@ -227,14 +230,14 @@ async def web_asset(path: str):
 async def backtest_page():
     react_index = WEB_DIST / "index.html"
     p = react_index if react_index.exists() else ROOT_DIR / "backtest_ui.html"
-    return FileResponse(p) if p.exists() else JSONResponse({"ok": False, "error": "前端文件缺失"}, 404)
+    return FileResponse(p, headers=NO_STORE) if p.exists() else JSONResponse({"ok": False, "error": "前端文件缺失"}, 404)
 
 
 @app.get("/portfolio")
 async def portfolio_page():
     react_index = WEB_DIST / "index.html"
     p = react_index if react_index.exists() else ROOT_DIR / "index.html"
-    return FileResponse(p) if p.exists() else JSONResponse({"ok": False, "error": "前端文件缺失"}, 404)
+    return FileResponse(p, headers=NO_STORE) if p.exists() else JSONResponse({"ok": False, "error": "前端文件缺失"}, 404)
 
 
 @app.get("/{filename}")
