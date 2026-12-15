@@ -17,18 +17,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: 打包源码（排除密钥、缓存、备份）
+      - name: 打包源码
         run: |
-          tar -czf deploy.tar.gz \
-            --exclude=.git \
-            --exclude=.workbuddy-ai \
-            --exclude=dist \
-            --exclude=server/.env \
-            --exclude='*.bak' \
-            --exclude='*.bak2' \
-            --exclude=vpn-bridge \
-            --exclude=vpn-bridge.zip \
-            .
+          # git archive 从 git 对象导出，不扫描工作目录，避免 tar 读到自身报错；
+          # gitignore 的 .env/.bak/vpn-bridge 等自动排除。
+          git archive --format=tar.gz --prefix=investment/ -o deploy.tar.gz HEAD
           echo "包大小：$(du -h deploy.tar.gz | cut -f1)"
 
       - name: 上传到服务器
@@ -54,7 +47,8 @@ jobs:
             # 备份密钥与已刷新的行情，解压代码后再还原
             if [ -f investment/server/.env ]; then cp investment/server/.env /tmp/research-env-backup; fi
             if [ -d investment/.pp_cache ]; then cp -a investment/.pp_cache /tmp/research-cache-backup; fi
-            tar -xzf /tmp/deploy.tar.gz -C investment/
+            # 包内自带 investment/ 前缀，解到 /root 即可覆盖
+            tar -xzf /tmp/deploy.tar.gz -C /root/
             if [ -f /tmp/research-env-backup ]; then cp /tmp/research-env-backup investment/server/.env; fi
             if [ -d /tmp/research-cache-backup ]; then
               rm -rf investment/.pp_cache
