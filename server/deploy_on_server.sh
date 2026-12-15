@@ -6,6 +6,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+echo "==> 检查行情缓存"
+if [ ! -d .pp_cache ] || [ -z "$(ls -A .pp_cache 2>/dev/null)" ]; then
+  echo "!! 项目根目录缺少 .pp_cache，回测与宏观数据会为空。"
+  echo "   首次部署请用完整部署包（含 .pp_cache），或从仓库 checkout 一份。"
+  exit 1
+fi
+
 echo "==> 检查 Docker"
 if ! command -v docker >/dev/null 2>&1; then
   echo "未检测到 docker，请先安装："

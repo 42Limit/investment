@@ -55,6 +55,8 @@ python run_all_tests.py
 
 CI 已接入 GitHub Actions：push 到 `main` 或提 PR 时自动跑同一套测试。
 
+配置好 SSH 密钥后，测试通过会自动部署到服务器，详见 `CICD.md`。
+
 ## 目录结构
 
 根目录的 `webui_server.py` 是单机版服务，`permanent_portfolio.py`、`macro_data.py`、`index_data.py`、`long_history.py` 是四套计算内核，三个 HTML 加 JS/CSS 是前端。

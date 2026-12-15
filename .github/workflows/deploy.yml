@@ -1,0 +1,70 @@
+name: deploy
+
+# tests 工作流成功后自动部署；也可在 Actions 页面手动触发。
+# 服务器不需要访问 GitHub：由 Actions 打包源码后 scp 过去。
+on:
+  workflow_run:
+    workflows: ["tests"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 打包源码（排除密钥、缓存、备份）
+        run: |
+          tar -czf deploy.tar.gz \
+            --exclude=.git \
+            --exclude=.workbuddy-ai \
+            --exclude=dist \
+            --exclude=server/.env \
+            --exclude='*.bak' \
+            --exclude='*.bak2' \
+            --exclude=vpn-bridge \
+            --exclude=vpn-bridge.zip \
+            .
+          echo "包大小：$(du -h deploy.tar.gz | cut -f1)"
+
+      - name: 上传到服务器
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_KEY }}
+          source: deploy.tar.gz
+          target: /tmp
+
+      - name: 部署并验证
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_KEY }}
+          command_timeout: 30m
+          script: |
+            set -e
+            cd /root
+            mkdir -p investment
+            # 备份密钥与已刷新的行情，解压代码后再还原
+            if [ -f investment/server/.env ]; then cp investment/server/.env /tmp/research-env-backup; fi
+            if [ -d investment/.pp_cache ]; then cp -a investment/.pp_cache /tmp/research-cache-backup; fi
+            tar -xzf /tmp/deploy.tar.gz -C investment/
+            if [ -f /tmp/research-env-backup ]; then cp /tmp/research-env-backup investment/server/.env; fi
+            if [ -d /tmp/research-cache-backup ]; then
+              rm -rf investment/.pp_cache
+              mv /tmp/research-cache-backup investment/.pp_cache
+            fi
+            cd investment/server
+            docker compose up -d --build
+            echo "=== 容器状态 ==="
+            docker compose ps
+            echo "=== 网关健康检查 ==="
+            curl -fsS http://127.0.0.1:8000/health
+            echo ""
+            echo "部署完成"
