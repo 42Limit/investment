@@ -50,9 +50,11 @@ jobs:
             # 包内自带 investment/ 前缀，解到 /root 即可覆盖
             tar -xzf /tmp/deploy.tar.gz -C /root/
             if [ -f /tmp/research-env-backup ]; then cp /tmp/research-env-backup investment/server/.env; fi
+            # 合并缓存：备份里服务器刷新的数据覆盖包内旧文件，同时保留包里新增的缓存文件
             if [ -d /tmp/research-cache-backup ]; then
-              rm -rf investment/.pp_cache
-              mv /tmp/research-cache-backup investment/.pp_cache
+              mkdir -p investment/.pp_cache
+              cp -a /tmp/research-cache-backup/. investment/.pp_cache/
+              rm -rf /tmp/research-cache-backup
             fi
             cd investment/server
             docker compose up -d --build

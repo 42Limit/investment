@@ -35,6 +35,8 @@ load_index()
 @app.on_event("startup")
 def on_startup() -> None:
     init_db()
+    # 启动先清一次派生缓存，避免新代码读到旧结构/旧快照的 Redis 缓存
+    clear_macro_cache()
     # 后台自动刷新宏观数据：部署包带的是旧快照，启动即从 FRED 拉最新。
     # 非阻塞，不拖慢服务启动；失败不影响服务可用。
     import threading
@@ -42,17 +44,40 @@ def on_startup() -> None:
 
 
 def _background_refresh() -> None:
-    """启动时后台刷新，缓存已是最新则跳过，避免每次重启都全量拉。"""
+    """启动时后台刷新。uvicorn 多 worker 时用文件锁保证只有一个进程执行。"""
+    import os
+    import tempfile
     import time
-    import macro_data as md
-    # 稍等片刻，等服务完全就绪再拉
-    time.sleep(3)
+
+    lock_file = None
     try:
+        import fcntl
+        lock_path = os.path.join(tempfile.gettempdir(), "macro_refresh.lock")
+        lock_file = open(lock_path, "w")
+        fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except ImportError:
+        lock_file = None  # 非 Linux（如本地 Windows 测试）不做锁
+    except OSError:
+        if lock_file:
+            lock_file.close()
+        return  # 另一个 worker 已在刷新
+
+    try:
+        # 稍等片刻，等服务完全就绪再拉
+        time.sleep(3)
         result = refresh_macro()
         print(f"[macro-refresh] 完成：{result['refreshed']} 成功，{len(result['failed'])} 失败",
               flush=True)
     except Exception as exc:
         print(f"[macro-refresh] 失败：{type(exc).__name__}: {exc}", flush=True)
+    finally:
+        if lock_file:
+            try:
+                import fcntl
+                fcntl.flock(lock_file, fcntl.LOCK_UN)
+            except Exception:
+                pass
+            lock_file.close()
 
 
 @app.get("/health")
@@ -217,10 +242,22 @@ def refresh_macro() -> dict[str, Any]:
                 ok.append(item)
             if err:
                 failed.append(err)
-    # 数据文件变了，内存里的派生缓存要清掉
+    # 数据文件变了，内存与 Redis 里的派生缓存都要清掉（否则 6 小时内仍返回旧快照）
+    clear_macro_cache()
+    return {"ok": True, "refreshed": len(ok), "failed": failed, "items": ok}
+
+
+def clear_macro_cache() -> None:
+    """清掉所有 macro:* 派生缓存（进程内 + Redis）。"""
+    try:
+        if cache._client:
+            keys = cache._client.keys("macro:*")
+            if keys:
+                cache._client.delete(*keys)
+    except Exception:
+        pass
     for k in [k for k in cache._local if k.startswith("macro:")]:
         cache._local.pop(k, None)
-    return {"ok": True, "refreshed": len(ok), "failed": failed, "items": ok}
 
 
 @app.post("/cache/clear")
