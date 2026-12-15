@@ -35,6 +35,24 @@ load_index()
 @app.on_event("startup")
 def on_startup() -> None:
     init_db()
+    # 后台自动刷新宏观数据：部署包带的是旧快照，启动即从 FRED 拉最新。
+    # 非阻塞，不拖慢服务启动；失败不影响服务可用。
+    import threading
+    threading.Thread(target=_background_refresh, daemon=True, name="macro-refresh").start()
+
+
+def _background_refresh() -> None:
+    """启动时后台刷新，缓存已是最新则跳过，避免每次重启都全量拉。"""
+    import time
+    import macro_data as md
+    # 稍等片刻，等服务完全就绪再拉
+    time.sleep(3)
+    try:
+        result = refresh_macro()
+        print(f"[macro-refresh] 完成：{result['refreshed']} 成功，{len(result['failed'])} 失败",
+              flush=True)
+    except Exception as exc:
+        print(f"[macro-refresh] 失败：{type(exc).__name__}: {exc}", flush=True)
 
 
 @app.get("/health")
@@ -179,13 +197,25 @@ def refresh_macro() -> dict[str, Any]:
     单个指标失败不阻断整体，失败项单独列出。
     """
     import macro_data as md
-    ok, failed = [], []
-    for sid in md.INDICATORS:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    def pull(sid: str):
         try:
             s = md.fetch(sid, refresh=True)
-            ok.append({"id": sid, "rows": len(s), "end": str(s.index[-1].date())})
+            return {"id": sid, "rows": len(s), "end": str(s.index[-1].date())}, None
         except Exception as exc:
-            failed.append({"id": sid, "error": f"{type(exc).__name__}: {exc}"})
+            return None, {"id": sid, "error": f"{type(exc).__name__}: {exc}"}
+
+    ok, failed = [], []
+    # 并发拉取：串行 23 个指标可能要十几分钟，并发压到几十秒。
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [pool.submit(pull, sid) for sid in md.INDICATORS]
+        for fut in as_completed(futures):
+            item, err = fut.result()
+            if item:
+                ok.append(item)
+            if err:
+                failed.append(err)
     # 数据文件变了，内存里的派生缓存要清掉
     for k in [k for k in cache._local if k.startswith("macro:")]:
         cache._local.pop(k, None)
