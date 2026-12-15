@@ -234,28 +234,28 @@
             <button class="btn btn-primary" id="lab-run">运行实验</button>
           </div>
           <div class="lab-controls">
-            <div class="lab-field"><label>历史数据集</label><select class="input" id="lab-dataset">
+            <div class="lab-field"><label>历史数据集</label><select class="input" id="lab-dataset" aria-label="历史数据集">
               <option value="four">1926-07 起 · 标准四资产</option>
               <option value="three">1871-01 起 · 三资产变体（无现金腿）</option>
             </select></div>
-            <div class="lab-field"><label>再平衡</label><select class="input" id="lab-rebalance">
+            <div class="lab-field"><label>再平衡</label><select class="input" id="lab-rebalance" aria-label="再平衡规则">
               <option value="annual">每年一次</option>
               <option value="quarterly">每季度一次</option>
               <option value="band">越界即调（阈值）</option>
               <option value="none">买入后不调</option>
             </select></div>
-            <div class="lab-field"><label>偏离阈值</label><select class="input" id="lab-band">
+            <div class="lab-field"><label>偏离阈值</label><select class="input" id="lab-band" aria-label="偏离阈值">
               <option value="0.05">5 个百分点</option>
               <option value="0.10" selected>10 个百分点</option>
               <option value="0.15">15 个百分点</option>
             </select></div>
-            <div class="lab-field"><label>单边费率</label><select class="input" id="lab-fee">
+            <div class="lab-field"><label>单边费率</label><select class="input" id="lab-fee" aria-label="单边费率">
               <option value="0">0（理论值）</option>
               <option value="0.001" selected>0.1%</option>
               <option value="0.003">0.3%</option>
             </select></div>
-            <div class="lab-field"><label>起始年</label><select class="input" id="lab-start"></select></div>
-            <div class="lab-field"><label>截止年</label><select class="input" id="lab-end"></select></div>
+            <div class="lab-field"><label>起始年</label><select class="input" id="lab-start" aria-label="起始年"></select></div>
+            <div class="lab-field"><label>截止年</label><select class="input" id="lab-end" aria-label="截止年"></select></div>
           </div>
           <div class="weight-head">目标权重 <span class="sub-cell">填相对数字即可，运行时按比例归一</span></div>
           <div class="weight-grid" id="lab-weights"></div>
@@ -332,7 +332,7 @@
               <p class="card-sub">市值 = 数量 × 现价；浮动盈亏 = 市值 − 数量 × 成本价</p>
             </div>
             <div class="head-actions">
-              <input class="input input-search" id="holding-search" type="search" placeholder="搜索名称或代码">
+              <input class="input input-search" id="holding-search" type="search" placeholder="搜索名称或代码" aria-label="搜索持仓名称或代码">
               <button class="btn btn-primary" id="btn-add-holding">新增持仓</button>
             </div>
           </div>

@@ -351,7 +351,7 @@
     }).join('');
   }
   var HOLD_HEAD = '<tr><th>标的</th><th>类别</th><th class="r">数量</th><th class="r">成本价</th><th class="r">现价</th>' +
-    '<th class="r">市值</th><th class="r"><span data-sort="pnl" class="sort-link">浮动盈亏</span></th><th class="r"><span data-sort="rate" class="sort-link">收益率</span></th><th class="r">操作</th></tr>';
+    '<th class="r">市值</th><th class="r"><span data-sort="pnl" class="sort-link" role="button" tabindex="0" aria-label="按浮动盈亏排序">浮动盈亏</span></th><th class="r"><span data-sort="rate" class="sort-link" role="button" tabindex="0" aria-label="按收益率排序">收益率</span></th><th class="r">操作</th></tr>';
   var HOLD_HEAD_SIMPLE = '<tr><th>标的</th><th>类别</th><th class="r">数量</th><th class="r">成本价</th><th class="r">现价</th>' +
     '<th class="r">市值</th><th class="r">浮动盈亏</th><th class="r">收益率</th></tr>';
 
@@ -611,6 +611,7 @@
         var d = p && p.data ? p.data : p;
         if (!d || !Array.isArray(d.holdings)) throw new Error('格式不符');
         if (!window.confirm('导入会覆盖当前全部数据，确定继续？')) return;
+        var prevState = JSON.parse(JSON.stringify(state));
         state = {
           demo: !!d.demo,
           holdings: d.holdings,
@@ -619,8 +620,9 @@
           targets: d.targets || emptyState().targets,
           learn: d.learn || { progress: [], experiments: [] }
         };
-        save(); renderAll(); toast('数据已导入');
-      } catch (e) { toast('导入失败：文件不是有效的备份 JSON'); }
+        save(); renderAll();
+        toast('数据已导入', null, { label: '撤销', fn: function () { state = prevState; save(); renderAll(); toast('已撤销导入'); } });
+      } catch (e) { toast('导入失败：文件不是有效的备份 JSON', 'err'); }
     };
     reader.readAsText(file);
   }
@@ -662,6 +664,8 @@
     acts.push({ label: '导入备份 JSON', hint: '数据', run: function () { $('file-input').click(); } });
     acts.push({ label: '载入演示样本', hint: '数据', run: function () { $('btn-load-demo').click(); } });
     acts.push({ label: '清空全部数据', hint: '危险', run: function () { $('btn-clear').click(); } });
+    acts.push({ label: '运行课堂回测实验', hint: '投资课堂', run: function () { setView('learn'); var b = $('lab-run'); if (b) b.click(); } });
+    acts.push({ label: '保存课堂实验', hint: '投资课堂', run: function () { setView('learn'); var b = $('lab-save'); if (b) b.click(); } });
     acts.push({ label: '打开宏观研究台', hint: '页面', run: function () { location.href = '/'; } });
     acts.push({ label: '查看键盘快捷键', hint: '帮助', run: function () { openHelp(); } });
     return acts;
@@ -714,6 +718,9 @@
     if (e.key === 'Escape') { closeOverlay(); return; }
     if ($('overlayMask')) return;
     if (isTyping(e)) return;
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('[data-sort]')) {
+      e.preventDefault(); e.target.click(); return;
+    }
     if (e.key === '?') { e.preventDefault(); openHelp(); return; }
     if (/^[1-6]$/.test(e.key)) {
       var k = VIEW_KEYS[parseInt(e.key, 10) - 1];

@@ -449,16 +449,16 @@ kbd{display:inline-block;border:1px solid #cbd5e1;border-bottom-width:2px;border
       return '<div class="hold-row" data-i="'+i+'">'+
         '<div class="hold-line1">'+
           '<div class="hold-name-wrap">'+
-            '<input class="h-name" value="'+esc(r.name)+'" placeholder="资产名，输入即联想" '+
+            '<input class="h-name" value="'+esc(r.name)+'" placeholder="资产名，输入即联想" aria-label="资产名称" '+
               'autocomplete="off" title="输入中文即弹出候选，如 纳 → 纳斯达克100">'+
             '<div class="hold-choices" hidden></div>'+
           '</div>'+
-          '<input class="h-w w" type="number" step="any" min="0" value="'+esc(r.weight)+'" title="权重%">'+
+          '<input class="h-w w" type="number" step="any" min="0" value="'+esc(r.weight)+'" title="权重%" aria-label="权重百分比">'+
           '<button class="hold-del" type="button" title="删除这一行" aria-label="删除这一行持仓">删除</button>'+
         '</div>'+
         '<div class="hold-sym-wrap">'+
           '<input class="h-sym" value="'+esc(r.symbol)+'" '+
-            'placeholder="输入中文或代码，如 纳 / 纳斯达克 / 513100" '+
+            'placeholder="输入中文或代码，如 纳 / 纳斯达克 / 513100" aria-label="标的代码" '+
             'autocomplete="off" title="输入即弹出候选，点选即可">'+
           '<div class="hold-choices" hidden></div>'+
         '</div>'+
@@ -524,14 +524,19 @@ kbd{display:inline-block;border:1px solid #cbd5e1;border-bottom-width:2px;border
     if(!e.target.classList.contains('h-sym')&&!e.target.classList.contains('h-name'))return;
     var input=e.target;
     setTimeout(function(){
-      var box=input.parentNode.querySelector('.hold-choices');
-      if(box)box.hidden=true;
+      var row=input.closest('.hold-row');
+      if(row&&document.activeElement&&row.contains(document.activeElement))return; // 焦点移到候选或同行输入框，不收起
+      $$('.hold-choices').forEach(function(b){b.hidden=true;});
     },150);
+  });
+  $('hold-rows').addEventListener('keydown',function(e){
+    if(e.key==='Escape'){$$('.hold-choices').forEach(function(b){b.hidden=true;});}
   });
   $('hold-rows').addEventListener('click',function(e){
     var row=e.target.closest('.hold-row');
     if(!row)return;
     if(e.target.classList.contains('hold-del')){
+      if(!window.confirm('删除这一行持仓？'))return;
       var rows=readHolds();
       var idx=parseInt(row.getAttribute('data-i'),10);
       rows.splice(idx,1);
@@ -540,10 +545,7 @@ kbd{display:inline-block;border:1px solid #cbd5e1;border-bottom-width:2px;border
       return;
     }
   });
-  $('hold-rows').addEventListener('mousedown',function(e){
-    var btn=e.target.closest('.hold-choice');
-    if(!btn)return;
-    e.preventDefault();  // 防止输入框先失焦，列表被隐藏
+  function pickChoice(btn){
     var row=btn.closest('.hold-row');
     var code=btn.getAttribute('data-code');
     var name=btn.getAttribute('data-name');
@@ -554,9 +556,22 @@ kbd{display:inline-block;border:1px solid #cbd5e1;border-bottom-width:2px;border
     row.querySelector('.h-sym').value=code;
     var known=catalogLabel(code);
     var hint=row.querySelector('.hold-known');
-    hint.textContent='✓ '+known;hint.className='hold-known';
+    hint.textContent=known?'✓ '+known:'未匹配到内置标的；也可以直接手输任意代码';
+    hint.className='hold-known'+(known?'':' empty');
     $$('.hold-choices').forEach(function(b){b.hidden=true;});
     updateWeightSum();
+    var sym=row.querySelector('.h-sym'); if(sym) sym.focus();
+  }
+  $('hold-rows').addEventListener('mousedown',function(e){
+    var btn=e.target.closest('.hold-choice');
+    if(!btn)return;
+    e.preventDefault();  // 防止输入框先失焦，列表被隐藏
+    pickChoice(btn);
+  });
+  $('hold-rows').addEventListener('click',function(e){
+    var btn=e.target.closest('.hold-choice');
+    if(!btn)return;
+    pickChoice(btn);  // 键盘 Enter/Space 触发 click 时走这里
   });
   $('add-hold').addEventListener('click',function(){
     var rows=readHolds();rows.push({name:'',symbol:'',weight:0});renderHolds(rows);
