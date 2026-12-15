@@ -99,12 +99,13 @@ def macro_cycle(force: bool = False) -> dict[str, Any]:
 
 
 @app.get("/macro/dashboard")
-def macro_dashboard(years: int = Query(15, ge=1, le=50)) -> dict[str, Any]:
-    key = f"macro:dashboard:{years}"
+def macro_dashboard(years: int = Query(15, ge=1, le=50),
+                    start: str | None = Query(None), end: str | None = Query(None)) -> dict[str, Any]:
+    key = f"macro:dashboard:{years}:{start or ''}:{end or ''}"
     hit = cache.get(key)
     if hit:
         return hit
-    data = load_macro().dashboard_series(years)
+    data = load_macro().dashboard_series(years, start=start, end=end)
     cache.set(key, data, settings.cache_ttl_macro)
     return data
 

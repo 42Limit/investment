@@ -4,30 +4,30 @@
    ========================================================================== */
 
 :root{
-  --ink:#0f1720;
-  --ink2:#3c4a5c;
-  --muted:#6d7b8d;
-  --faint:#95a1b1;
+  --ink:#0f172a;
+  --ink2:#334155;
+  --muted:#64748b;
+  --faint:#94a3b8;
 
-  --line:#dde3ec;
-  --line2:#eef2f7;
+  --line:#dbe3ef;
+  --line2:#eef3fa;
 
-  --bg:#f4f6f9;
+  --bg:#f6f8fc;
   --panel:#ffffff;
-  --panel2:#fafbfd;
+  --panel2:#f8faff;
 
-  --navy:#122c47;
-  --navy2:#1b3f63;
-  --accent:#1c5c94;
-  --accent-soft:#eaf1f8;
+  --navy:#1d4ed8;
+  --navy2:#2563eb;
+  --accent:#2563eb;
+  --accent-soft:#eff6ff;
 
-  --up:#1f5fa8;
-  --down:#a2570c;
+  --up:#2563eb;
+  --down:#f97316;
 
-  --q-recovery:#2e7d5b;
-  --q-overheat:#b4553a;
-  --q-stagflation:#8a5a2b;
-  --q-slowdown:#45607a;
+  --q-recovery:#10b981;
+  --q-overheat:#ef4444;
+  --q-stagflation:#f59e0b;
+  --q-slowdown:#3b82f6;
 
   --mono:"SF Mono","JetBrains Mono","Cascadia Mono",Consolas,"Liberation Mono",monospace;
 }
@@ -56,8 +56,8 @@ a:hover{text-decoration:underline}
 .topbar{
   position:sticky;top:0;z-index:40;
   background:var(--navy);
-  border-bottom:1px solid #0a1c2e;
-  color:#e8eef5;
+  border-bottom:1px solid #1e40af;
+  color:#eff6ff;
 }
 .topbar-in{
   max-width:1560px;margin:0 auto;padding:0 24px;
@@ -69,28 +69,28 @@ a:hover{text-decoration:underline}
   border:1px solid rgba(255,255,255,.28);
   display:grid;place-items:center;
   font-size:11px;font-weight:700;letter-spacing:.08em;
-  color:#cfe0f0;
+  color:#bfdbfe;
 }
 .brand-txt{display:flex;flex-direction:column;line-height:1.25}
 .brand-txt strong{font-size:13.5px;font-weight:600;letter-spacing:.02em}
-.brand-txt span{font-size:10.5px;color:#8ba5bf;letter-spacing:.06em;text-transform:uppercase}
+.brand-txt span{font-size:10.5px;color:#bfdbfe;letter-spacing:.06em;text-transform:uppercase}
 
 .nav{display:flex;align-items:stretch;gap:2px;flex:1 1 auto;height:100%}
 .nav button,.nav a{
   appearance:none;background:none;border:0;cursor:pointer;
   padding:0 14px;height:100%;
-  font-size:13px;color:#a9bdd1;
+  font-size:13px;color:#dbeafe;
   border-bottom:2px solid transparent;
   display:flex;align-items:center;
   transition:color .12s,border-color .12s,background .12s;
   white-space:nowrap;
 }
 .nav button:hover,.nav a:hover{color:#fff;background:rgba(255,255,255,.045);text-decoration:none}
-.nav button.on{color:#fff;border-bottom-color:#6fa8dc;background:rgba(255,255,255,.06)}
+.nav button.on{color:#fff;border-bottom-color:#fde047;background:rgba(255,255,255,.06)}
 
 .statusbar{
   display:flex;align-items:center;gap:7px;flex:0 0 auto;
-  font-size:11.5px;color:#8ba5bf;letter-spacing:.02em;
+  font-size:11.5px;color:#bfdbfe;letter-spacing:.02em;
 }
 .dot{width:6px;height:6px;border-radius:50%;background:#5b6f84;flex:0 0 6px}
 .dot.ok{background:#4fb37f;box-shadow:0 0 0 3px rgba(79,179,127,.16)}
@@ -169,10 +169,10 @@ a:hover{text-decoration:underline}
   color:var(--muted);
 }
 .chip.solid{background:var(--navy);color:#fff;border-color:var(--navy)}
-.chip.accent{background:var(--accent-soft);color:var(--accent);border-color:#cfe0f0}
-.chip.warn{background:#fbf2e6;color:var(--down);border-color:#eddfc9}
-.chip.ok{background:#eaf4ef;color:var(--q-recovery);border-color:#cfe6da}
-.chip.bad{background:#fbeceb;color:#b03a34;border-color:#efd3d1}
+.chip.accent{background:var(--accent-soft);color:var(--accent);border-color:#bfdbfe}
+.chip.warn{background:#fff7ed;color:var(--down);border-color:#fed7aa}
+.chip.ok{background:#ecfdf5;color:var(--q-recovery);border-color:#a7f3d0}
+.chip.bad{background:#fef2f2;color:#ef4444;border-color:#fecaca}
 
 /* ---------------------------------------------------------------- 表格 */
 .tbl-wrap{overflow-x:auto}
@@ -184,10 +184,10 @@ table.tbl th{
   background:var(--panel2);position:sticky;top:0;white-space:nowrap;
 }
 table.tbl td{padding:9px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
-table.tbl tbody tr:hover{background:#f8fafc}
+table.tbl tbody tr:hover{background:#f1f5f9}
 table.tbl td.num,table.tbl th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
 table.tbl .grp-row td{
-  background:#f0f3f8;font-weight:600;font-size:11px;letter-spacing:.1em;
+  background:#eff6ff;font-weight:600;font-size:11px;letter-spacing:.1em;
   text-transform:uppercase;color:var(--ink2);padding:6px 12px;
 }
 .tname{font-weight:500}
@@ -201,11 +201,11 @@ table.tbl .grp-row td{
 /* 分位条 */
 .pbar{display:flex;align-items:center;gap:8px;justify-content:flex-end}
 .pbar-track{
-  width:64px;height:5px;background:#e8edf4;position:relative;flex:0 0 64px;
+  width:64px;height:5px;background:#e2e8f0;position:relative;flex:0 0 64px;
 }
 .pbar-fill{position:absolute;left:0;top:0;bottom:0;background:var(--accent)}
 .pbar-fill.hi{background:var(--q-overheat)}
-.pbar-fill.lo{background:#7d93aa}
+.pbar-fill.lo{background:#94a3b8}
 .pbar-txt{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:34px;text-align:right}
 
 /* ---------------------------------------------------------------- 工具条 */
@@ -232,7 +232,7 @@ table.tbl .grp-row td{
   padding:5px 12px;font-size:12px;color:var(--ink2);
   transition:background .1s,border-color .1s;
 }
-.btn:hover{background:var(--panel2);border-color:#c9d3e0}
+.btn:hover{background:var(--panel2);border-color:#93c5fd}
 .btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
 .btn.primary:hover{background:var(--navy2)}
 
@@ -259,7 +259,7 @@ table.tbl .grp-row td{
   padding:5.5px 14px;font-size:12.5px;color:var(--ink2);
   border-left:2px solid transparent;
 }
-.rail-item:hover{background:#f7f9fc;color:var(--ink)}
+.rail-item:hover{background:#eff6ff;color:var(--ink)}
 .rail-item.on{background:var(--accent-soft);border-left-color:var(--accent);color:var(--accent);font-weight:600}
 .rail-item em{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--faint)}
 .rail-item.on em{color:var(--accent);opacity:.7}
@@ -285,7 +285,7 @@ table.tbl .grp-row td{
 .chart-box svg{display:block;width:100%;height:auto}
 .tip{
   position:absolute;pointer-events:none;z-index:10;
-  background:rgba(18,44,71,.96);color:#eef4fa;
+  background:rgba(30,58,138,.96);color:#eef4fa;
   padding:7px 10px;font-size:11.5px;line-height:1.55;
   font-family:var(--mono);white-space:nowrap;
   border:1px solid rgba(255,255,255,.14);
@@ -319,18 +319,18 @@ table.tbl .grp-row td{
   display:inline-flex;align-items:center;gap:7px;
   transition:background .1s,border-color .1s,color .1s;
 }
-.ix-chip:hover{background:var(--panel2);border-color:#c9d3e0}
+.ix-chip:hover{background:var(--panel2);border-color:#93c5fd}
 .ix-chip .sq{width:8px;height:8px;flex:0 0 8px;opacity:.35}
-.ix-chip.on{background:var(--accent-soft);border-color:#b9d2e8;color:var(--accent);font-weight:600}
+.ix-chip.on{background:var(--accent-soft);border-color:#93c5fd;color:var(--accent);font-weight:600}
 .ix-chip.on .sq{opacity:1}
 .ix-chip small{font-family:var(--mono);font-size:10px;color:var(--faint)}
 
 .matrix-q{cursor:pointer}
-.matrix-q:hover{background:#eef2f7}
+.matrix-q:hover{background:#e5e7eb}
 .matrix-q.on{background:var(--navy);color:#fff;border-bottom-color:var(--navy)}
 .matrix-cell{cursor:pointer}
 .matrix-cell:hover{background:#f2f6fa}
-.matrix-cell.best{font-weight:700;background:#eaf4ef}
+.matrix-cell.best{font-weight:700;background:#ecfdf5}
 
 .rank-num{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--faint)}
 
@@ -350,7 +350,7 @@ table.tbl .grp-row td{
 
 .cr-row{cursor:pointer}
 .cr-row.sel{background:var(--accent-soft)}
-.cr-row.sel td{border-bottom-color:#cfe0f0}
+.cr-row.sel td{border-bottom-color:#bfdbfe}
 .corr-cell{display:flex;flex-direction:column;align-items:flex-end;line-height:1.35}
 .corr-cell b{font-weight:600}
 .corr-cell small{font-size:10px;color:var(--faint)}
@@ -370,6 +370,7 @@ table.tbl .grp-row td{
 .q-count{font-family:var(--mono);font-size:11.5px;color:var(--ink2);text-align:right}
 
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.chart-stack{display:grid;grid-template-columns:1fr;gap:18px}
 
 /* ---------------------------------------------------------------- 数据字典 */
 .dict-id{font-family:var(--mono);font-size:11.5px;font-weight:600;color:var(--ink)}
@@ -386,7 +387,7 @@ table.tbl .grp-row td{
 .state .hint{margin-top:12px;font-size:12px;line-height:1.85}
 
 .skeleton{
-  background:linear-gradient(90deg,#eef2f7 25%,#f6f8fb 50%,#eef2f7 75%);
+  background:linear-gradient(90deg,#e5e7eb 25%,#eef2f7 50%,#e5e7eb 75%);
   background-size:200% 100%;animation:shimmer 1.2s linear infinite;
   height:11px;
 }

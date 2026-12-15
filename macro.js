@@ -60,6 +60,17 @@
       Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: dig, maximumFractionDigits: dig });
     return s + (suffix || '');
   }
+  function fmtChg(v, d, suffix) {
+    if (v == null || !isFinite(v)) return '—';
+    var dig = d == null ? 2 : d;
+    if (Math.abs(v) < 0.5 * Math.pow(10, -dig)) return '持平';
+    return fmtSigned(v, d, suffix);
+  }
+  function quarterLabel(ds) {
+    if (!ds) return '';
+    var y = ds.slice(0, 4), m = parseInt(ds.slice(5, 7), 10);
+    return y + 'Q' + Math.floor((m - 1) / 3 + 1);
+  }
   function signCls(v, deadband) {
     if (v == null || !isFinite(v)) return 'flat';
     var db = deadband == null ? 1e-9 : deadband;
@@ -104,14 +115,14 @@
   }
 
   var CHART_COLORS = {
-    line: '#1c5c94',
-    area: 'rgba(28,92,148,.13)',
-    ref: '#95a1b1',
-    grid: '#eef2f7',
-    axis: '#dde3ec',
-    text: '#6d7b8d',
-    up: '#1f5fa8',
-    down: '#a2570c'
+    line: '#2563eb',
+    area: 'rgba(37,99,235,.14)',
+    ref: '#94a3b8',
+    grid: '#e5e7eb',
+    axis: '#cbd5e1',
+    text: '#64748b',
+    up: '#2563eb',
+    down: '#f97316'
   };
 
   /**
@@ -239,7 +250,7 @@
 
     // 悬停层
     var hover = svgEl('g', { opacity: 0 });
-    var vline = svgEl('line', { y1: pad.t, y2: pad.t + ph, stroke: '#8fa2b8', 'stroke-width': 1, 'stroke-dasharray': '3 3' });
+    var vline = svgEl('line', { y1: pad.t, y2: pad.t + ph, stroke: '#94a3b8', 'stroke-width': 1, 'stroke-dasharray': '3 3' });
     var hdot = svgEl('circle', { r: 3.4, fill: '#fff', stroke: color, 'stroke-width': 2 });
     hover.appendChild(vline); hover.appendChild(hdot);
     plotG.appendChild(hover);
@@ -316,29 +327,29 @@
     niceTicks(yMin, yMax, 5).forEach(function (v) {
       var y = sy(v);
       if (y < pad.t - 1 || y > pad.t + ph + 1) return;
-      svg.appendChild(svgEl('line', { x1: pad.l, x2: pad.l + pw, y1: y, y2: y, stroke: '#eef2f7' }));
-      var t = svgEl('text', { x: pad.l - 8, y: y + 3.5, 'text-anchor': 'end', fill: '#6d7b8d', 'font-size': 10.5 });
+      svg.appendChild(svgEl('line', { x1: pad.l, x2: pad.l + pw, y1: y, y2: y, stroke: '#e5e7eb' }));
+      var t = svgEl('text', { x: pad.l - 8, y: y + 3.5, 'text-anchor': 'end', fill: '#64748b', 'font-size': 10.5 });
       t.textContent = cfg.yFmt ? cfg.yFmt(v) : fmtNum(v, 1);
       svg.appendChild(t);
     });
     dateTicks(t0, t1, 6).forEach(function (tk) {
       var x = sx(tk[0]);
       if (x < pad.l - 2 || x > pad.l + pw + 2) return;
-      var t = svgEl('text', { x: x, y: pad.t + ph + 16, 'text-anchor': 'middle', fill: '#6d7b8d', 'font-size': 10.5 });
+      var t = svgEl('text', { x: x, y: pad.t + ph + 16, 'text-anchor': 'middle', fill: '#64748b', 'font-size': 10.5 });
       t.textContent = tk[1];
       svg.appendChild(t);
     });
-    svg.appendChild(svgEl('line', { x1: pad.l, x2: pad.l + pw, y1: pad.t + ph, y2: pad.t + ph, stroke: '#dde3ec' }));
+    svg.appendChild(svgEl('line', { x1: pad.l, x2: pad.l + pw, y1: pad.t + ph, y2: pad.t + ph, stroke: '#cbd5e1' }));
 
     if (cfg.refLine != null && isFinite(cfg.refLine)) {
       var ry = sy(cfg.refLine);
       svg.appendChild(svgEl('line', {
         x1: pad.l, x2: pad.l + pw, y1: ry, y2: ry,
-        stroke: '#9fb0c2', 'stroke-dasharray': '4 4'
+        stroke: '#94a3b8', 'stroke-dasharray': '4 4'
       }));
       var rlt = svgEl('text', {
         x: pad.l + 4, y: ry - 5, 'text-anchor': 'start',
-        fill: '#7d8da0', 'font-size': 10
+        fill: '#64748b', 'font-size': 10
       });
       rlt.textContent = cfg.refLabel || '基准';
       svg.appendChild(rlt);
@@ -352,19 +363,21 @@
       svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: s.color, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }));
     });
 
-    // 图例放在绘图区上方的留白带里，不压住数据
-    var lx = pad.l;
+    // 图例放在绘图区上方的留白带里，不压住数据；放不下时自动换行
+    var lx = pad.l, ly = pad.t - 12;
     live.forEach(function (s) {
-      svg.appendChild(svgEl('line', { x1: lx, x2: lx + 14, y1: pad.t - 12, y2: pad.t - 12, stroke: s.color, 'stroke-width': 2 }));
-      var t = svgEl('text', { x: lx + 19, y: pad.t - 8.5, fill: '#3c4a5c', 'font-size': 10.5 });
+      var need = 30 + s.label.length * 11;
+      if (lx + need > pad.l + pw + 1 && lx > pad.l) { lx = pad.l; ly += 15; }
+      svg.appendChild(svgEl('line', { x1: lx, x2: lx + 14, y1: ly, y2: ly, stroke: s.color, 'stroke-width': 2 }));
+      var t = svgEl('text', { x: lx + 19, y: ly + 3.5, fill: '#475569', 'font-size': 10.5 });
       t.textContent = s.label;
       svg.appendChild(t);
-      lx += 30 + s.label.length * 11;
+      lx += need;
     });
 
     var overlay = svgEl('rect', { x: pad.l, y: pad.t, width: pw, height: ph, fill: 'transparent' });
     svg.appendChild(overlay);
-    var vline = svgEl('line', { y1: pad.t, y2: pad.t + ph, stroke: '#8fa2b8', 'stroke-dasharray': '3 3', opacity: 0 });
+    var vline = svgEl('line', { y1: pad.t, y2: pad.t + ph, stroke: '#94a3b8', 'stroke-dasharray': '3 3', opacity: 0 });
     svg.appendChild(vline);
     var dots = live.map(function (s) {
       var c = svgEl('circle', { r: 3, fill: '#fff', stroke: s.color, 'stroke-width': 2, opacity: 0 });
@@ -443,10 +456,10 @@
   }
 
   var QUAD = {
-    '复苏': { color: '#2e7d5b', cond: '增长扩张 · 通胀偏低' },
-    '过热': { color: '#b4553a', cond: '增长扩张 · 通胀偏高' },
-    '滞胀': { color: '#8a5a2b', cond: '增长放缓 · 通胀偏高' },
-    '衰退压力': { color: '#45607a', cond: '增长放缓 · 通胀偏低' }
+    '复苏': { color: '#10b981', cond: '增长扩张 · 通胀偏低' },
+    '过热': { color: '#ef4444', cond: '增长扩张 · 通胀偏高' },
+    '滞胀': { color: '#f59e0b', cond: '增长放缓 · 通胀偏高' },
+    '衰退压力': { color: '#3b82f6', cond: '增长放缓 · 通胀偏低' }
   };
 
   /**
@@ -510,7 +523,7 @@
     niceTicks(yMin, yMax, 5).forEach(function (v) {
       var y = sy(v);
       if (y < pad.t - 1 || y > pad.t + ph + 1) return;
-      svg.appendChild(svgEl('line', { x1: pad.l, x2: pad.l + pw, y1: y, y2: y, stroke: '#eef2f7' }));
+      svg.appendChild(svgEl('line', { x1: pad.l, x2: pad.l + pw, y1: y, y2: y, stroke: '#e5e7eb' }));
       var t = svgEl('text', { x: pad.l - 9, y: y + 3.5, 'text-anchor': 'end', fill: CHART_COLORS.text, 'font-size': 10.5 });
       t.textContent = fmtNum(v, 1);
       svg.appendChild(t);
@@ -518,15 +531,15 @@
     niceTicks(xMin, xMax, 6).forEach(function (v) {
       var x = sx(v);
       if (x < pad.l - 1 || x > pad.l + pw + 1) return;
-      svg.appendChild(svgEl('line', { x1: x, x2: x, y1: pad.t, y2: pad.t + ph, stroke: '#f4f7fa' }));
+      svg.appendChild(svgEl('line', { x1: x, x2: x, y1: pad.t, y2: pad.t + ph, stroke: '#eff6ff' }));
       var t = svgEl('text', { x: x, y: pad.t + ph + 16, 'text-anchor': 'middle', fill: CHART_COLORS.text, 'font-size': 10.5 });
       t.textContent = fmtNum(v, 1);
       svg.appendChild(t);
     });
 
     // 中位线
-    svg.appendChild(svgEl('line', { x1: sx(mx), x2: sx(mx), y1: pad.t, y2: pad.t + ph, stroke: '#9fb0c2', 'stroke-dasharray': '4 4' }));
-    svg.appendChild(svgEl('line', { x1: pad.l, x2: pad.l + pw, y1: sy(my), y2: sy(my), stroke: '#9fb0c2', 'stroke-dasharray': '4 4' }));
+    svg.appendChild(svgEl('line', { x1: sx(mx), x2: sx(mx), y1: pad.t, y2: pad.t + ph, stroke: '#94a3b8', 'stroke-dasharray': '4 4' }));
+    svg.appendChild(svgEl('line', { x1: pad.l, x2: pad.l + pw, y1: sy(my), y2: sy(my), stroke: '#94a3b8', 'stroke-dasharray': '4 4' }));
 
     // 历史观测云：不连线。数百个季度的逐点连线会互相穿插成乱麻，
     // 点云才能看出分布密度；近期走向另外用一条路径单独表达。
@@ -535,7 +548,7 @@
       if (!inRange(p)) return;
       var op = 0.12 + 0.40 * (idx / Math.max(1, n - 1));
       svg.appendChild(svgEl('circle', {
-        cx: sx(p[1]), cy: sy(p[2]), r: 1.8, fill: '#3d556e', opacity: op
+        cx: sx(p[1]), cy: sy(p[2]), r: 1.8, fill: '#2563eb', opacity: op
       }));
     });
 
@@ -548,11 +561,11 @@
         rd += (q ? 'L' : 'M') + sx(recent[q][1]).toFixed(1) + ',' + sy(recent[q][2]).toFixed(1);
       }
       svg.appendChild(svgEl('path', {
-        d: rd, fill: 'none', stroke: '#1c5c94', 'stroke-width': 1.4, opacity: .55,
+        d: rd, fill: 'none', stroke: '#2563eb', 'stroke-width': 1.4, opacity: .55,
         'stroke-linejoin': 'round'
       }));
       recent.forEach(function (p) {
-        svg.appendChild(svgEl('circle', { cx: sx(p[1]), cy: sy(p[2]), r: 2.2, fill: '#1c5c94', opacity: .55 }));
+        svg.appendChild(svgEl('circle', { cx: sx(p[1]), cy: sy(p[2]), r: 2.2, fill: '#2563eb', opacity: .55 }));
       });
     }
 
@@ -566,22 +579,22 @@
     }
     if (inRange(last)) {
       var cx = sx(last[1]), cy = sy(last[2]);
-      svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: 13, fill: '#b4553a', opacity: .12 }));
-      svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: 5, fill: '#b4553a', stroke: '#fff', 'stroke-width': 2 }));
+      svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: 13, fill: '#ef4444', opacity: .12 }));
+      svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: 5, fill: '#ef4444', stroke: '#fff', 'stroke-width': 2 }));
       var ann = svgEl('text', {
         x: Math.min(cx + 12, pad.l + pw - 6), y: cy - 11,
         'text-anchor': cx > pad.l + pw - 120 ? 'end' : 'start',
-        fill: '#7a3226', 'font-size': 11, 'font-weight': 600
+        fill: '#f97316', 'font-size': 11, 'font-weight': 600
       });
       ann.textContent = (last === traj[n - 1] ? '当前 ' : '最近可见 ') + (last[3] || fmtDate(last[0]));
       svg.appendChild(ann);
     }
 
     // 轴标题
-    var ax = svgEl('text', { x: pad.l + pw, y: pad.t + ph + 32, 'text-anchor': 'end', fill: '#95a1b1', 'font-size': 10.5 });
+    var ax = svgEl('text', { x: pad.l + pw, y: pad.t + ph + 32, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': 10.5 });
     ax.textContent = 'CPI 同比（%）→';
     svg.appendChild(ax);
-    var ay = svgEl('text', { x: pad.l, y: pad.t - 8, 'text-anchor': 'start', fill: '#95a1b1', 'font-size': 10.5 });
+    var ay = svgEl('text', { x: pad.l, y: pad.t - 8, 'text-anchor': 'start', fill: '#94a3b8', 'font-size': 10.5 });
     ay.textContent = '实际 GDP 环比折年率（%）↑';
     svg.appendChild(ay);
 
@@ -589,7 +602,7 @@
     var tip = el('div', { class: 'tip' });
     var overlay = svgEl('rect', { x: pad.l, y: pad.t, width: pw, height: ph, fill: 'transparent' });
     svg.appendChild(overlay);
-    var mark = svgEl('circle', { r: 4, fill: 'none', stroke: '#122c47', 'stroke-width': 1.6, opacity: 0 });
+    var mark = svgEl('circle', { r: 4, fill: 'none', stroke: '#1d4ed8', 'stroke-width': 1.6, opacity: 0 });
     svg.appendChild(mark);
     overlay.addEventListener('mousemove', function (e) {
       var rect = svg.getBoundingClientRect();
@@ -679,13 +692,47 @@
                   function (e) { return { v: null, e: e }; });
   }
 
+  function dashQuery() {
+    if (S.dashStart && S.dashEnd) {
+      return '/api/macro/dashboard?start=' + encodeURIComponent(S.dashStart) +
+        '&end=' + encodeURIComponent(S.dashEnd);
+    }
+    return '/api/macro/dashboard';
+  }
+
+  function applyDashRange() {
+    var sy = parseInt($('#ovStartYear').value, 10);
+    var ey = parseInt($('#ovEndYear').value, 10);
+    if (!sy || !ey) { setStatus('err', '请填写起始年和结束年'); return; }
+    if (sy > ey) { setStatus('err', '起始年不能晚于结束年'); return; }
+    S.dashStart = sy + '-01-01';
+    S.dashEnd = ey + '-12-31';
+    setStatus('busy', '更新走势图…');
+    api(dashQuery()).then(function (d) {
+      S.dash = d;
+      setStatus('ok', '已连接');
+      renderDash();
+    }).catch(function () { setStatus('err', '走势图读取失败'); });
+  }
+
+  function resetDashRange() {
+    S.dashStart = ''; S.dashEnd = '';
+    $('#ovStartYear').value = ''; $('#ovEndYear').value = '';
+    setStatus('busy', '更新走势图…');
+    api(dashQuery()).then(function (d) {
+      S.dash = d;
+      setStatus('ok', '已连接');
+      renderDash();
+    }).catch(function () { setStatus('err', '走势图读取失败'); });
+  }
+
   function loadOverview(force) {
     if (S.overview && !force) { renderOverview(); return Promise.resolve(); }
     setStatus('busy', '读取指标…');
     return Promise.all([
       settle(api('/api/macro/overview')),
       settle(api('/api/macro/cycle')),
-      settle(api('/api/macro/dashboard'))
+      settle(api(dashQuery()))
     ]).then(function (res) {
       var failed = [];
       if (res[0].v) S.overview = res[0].v; else failed.push('指标快照');
@@ -729,16 +776,18 @@
       '<div class="stat-card ' + qc + '">' +
       '<div class="k"><span>经济象限</span><span class="chip">增长 × 通胀</span></div>' +
       '<div class="v">' + esc(q) + '</div>' +
-      '<div class="s">增长 <b>' + (cy ? fmtNum(cy.gdp_growth, 2) : '—') + '%</b> · 通胀 <b>' +
-      (cy ? fmtNum(cy.cpi_yoy, 2) : '—') + '%</b></div></div>'
+      '<div class="s">增长 <b>' + (cy ? fmtNum(cy.gdp_growth, 2) : '—') + '%</b>' +
+      (cy && cy.date ? '（' + quarterLabel(cy.date) + '）' : '') + ' · 通胀 <b>' +
+      (cy ? fmtNum(cy.cpi_yoy, 2) : '—') + '%</b>' +
+      (cy && cy.cpi_yoy_date ? '（' + cy.cpi_yoy_date.slice(0, 7) + '）' : '') + '</div></div>'
     );
 
     var cpi = rowById('CPIAUCSL');
     cards.push(
       '<div class="stat-card">' +
-      '<div class="k"><span>CPI 同比</span><span class="chip">' + (cpi ? esc(cpi.date) : '') + '</span></div>' +
+      '<div class="k"><span>CPI 同比</span><span class="chip" title="月度指标，观测日 ' + (cpi ? esc(cpi.date) : '') + '">' + (cpi ? esc(cpi.date.slice(0, 7)) : '') + '</span></div>' +
       '<div class="v">' + (cpi ? fmtNum(cpi.yoy, 2) : '—') + '<small>%</small></div>' +
-      '<div class="s">历史分位 <b>' + (cpi && cpi.percentile != null ? cpi.percentile.toFixed(0) : '—') + '</b> · 核心 ' +
+      '<div class="s">同比分位 <b>' + (cpi && cpi.percentile != null ? cpi.percentile.toFixed(0) : '—') + '</b> · 核心 ' +
       (function () { var c = rowById('CPILFESL'); return c ? fmtNum(c.yoy, 2) + '%' : '—'; })() + '</div></div>'
     );
 
@@ -748,38 +797,40 @@
       '<div class="k"><span>联邦基金利率</span><span class="chip">政策利率</span></div>' +
       '<div class="v">' + (ff ? fmtNum(ff.value, 2) : '—') + '<small>%</small></div>' +
       '<div class="s">同比 <b class="' + signCls(ff && ff.yoy, .01) + '">' +
-      (ff ? fmtSigned(ff.yoy, 2, ' pp') : '—') + '</b> · 环比 <b class="' + signCls(ff && ff.mom, .01) + '">' +
-      (ff ? fmtSigned(ff.mom, 2, ' pp') : '—') + '</b></div></div>'
+      (ff ? fmtChg(ff.yoy, 2, ' pp') : '—') + '</b> · 环比 <b class="' + signCls(ff && ff.mom, .01) + '">' +
+      (ff ? fmtChg(ff.mom, 2, ' pp') : '—') + '</b></div></div>'
     );
 
     var sp = rowById('T10Y2Y');
     var inv = sp && sp.value < 0;
     cards.push(
       '<div class="stat-card">' +
-      '<div class="k"><span>期限利差 10Y−2Y</span><span class="chip ' + (inv ? 'warn' : 'ok') + '">' +
+      '<div class="k"><span title="10 年期国债收益率 − 2 年期国债收益率；负值表示倒挂（长债利率低于短债）">期限利差（10年−2年）</span><span class="chip ' + (inv ? 'warn' : 'ok') + '">' +
       (inv ? '倒挂' : '正常') + '</span></div>' +
       '<div class="v">' + (sp ? fmtSigned(sp.value, 2) : '—') + '<small>pp</small></div>' +
       '<div class="s">10Y <b>' + (function () { var r = rowById('DGS10'); return r ? fmtNum(r.value, 2) + '%' : '—'; })() +
-      '</b> · 2Y <b>' + (function () { var r = rowById('DGS2'); return r ? fmtNum(r.value, 2) + '%' : '—'; })() + '</b></div></div>'
+      '</b> − 2Y <b>' + (function () { var r = rowById('DGS2'); return r ? fmtNum(r.value, 2) + '%' : '—'; })() + '</b></div></div>'
     );
     $('#ovCards').innerHTML = cards.join('');
 
     // 元信息
     var endDates = ((ov && ov.rows) || []).map(function (r) { return r.date; }).sort();
     $('#ovMeta').innerHTML =
-      '序列数 <b>' + (ov ? ov.count : '—') + '</b><br>' +
-      '最新观测 <b>' + (endDates.length ? endDates[endDates.length - 1] : '—') + '</b><br>' +
+      '指标数 <b>' + (ov ? ov.count : '—') + '</b><br>' +
+      '最晚观测日 <b>' + (endDates.length ? endDates[endDates.length - 1] : '—') + '</b><br>' +
       '数据源 <b>FRED</b>';
 
     renderOverviewTable();
     var notes = ((ov && ov.notes) || []).map(function (t) { return '<li>' + esc(t) + '</li>'; });
-    notes.push('<li>变动列以蓝色表示上行、褐色表示下行，仅表示方向，不代表好坏——失业率下降和 GDP 上升的符号含义并不对等。</li>');
-    notes.push('<li>历史分位条越靠右，表示当前值在该指标的滚动窗口内越靠高位：月度 120 期（10 年）、季度 40 期（10 年）、日度 750 期（约 3 年）。窗口长度随频率不同，颜色加深仅提示极端位置。</li>');
+    notes.push('<li>「最晚观测日」取全部指标里最晚的一个日期（日频序列最新）；各指标观测日不同——月度指标滞后约 1 个月、季度指标滞后约 1 个季度，具体见下表「观测日」列。</li>');
+    notes.push('<li>期限利差 = 10 年期国债收益率 − 2 年期国债收益率；为负表示倒挂（长期利率低于短期利率）。</li>');
+    notes.push('<li>变动列以蓝色表示上行、橙色表示下行，仅表示方向，不代表好坏——失业率下降和 GDP 上升的符号含义并不对等。</li>');
+    notes.push('<li>历史分位条越靠右，表示当前值在该指标的滚动窗口内越靠高位：比率型指标（利率、失业率等）按原值算，水平型指标（CPI、GDP 等）按同比算；月度 120 期（10 年）、季度 40 期（10 年）、日度 750 期（约 3 年）。窗口长度随频率不同，颜色加深仅提示极端位置。</li>');
     $('#ovNotes').innerHTML = notes.join('');
     renderDash();
   }
 
-  var DASH_COLORS = ['#1c5c94', '#b4553a'];
+  var DASH_COLORS = ['#2563eb', '#f97316', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#eab308'];
 
   function renderDash() {
     var d = S.dash;
@@ -790,15 +841,15 @@
       });
     }
     multiLineChart($('#ovYield'), toList(d.yields), {
-      height: 210, yFmt: function (v) { return v.toFixed(1) + '%'; },
+      height: 330, yFmt: function (v) { return v.toFixed(1) + '%'; },
       tipFmt: function (v) { return v.toFixed(2) + '%'; }
     });
     multiLineChart($('#ovInfl'), toList(d.inflation), {
-      height: 210, yFmt: function (v) { return v.toFixed(0) + '%'; },
+      height: 330, yFmt: function (v) { return v.toFixed(0) + '%'; },
       tipFmt: function (v) { return v.toFixed(2) + '%'; }
     });
-    $('#ovYieldSub').textContent = '月初观测 · 单位 % · ' + d.yields.start + ' 起';
-    $('#ovInflSub').textContent = '月初观测 · 单位 % · ' + d.inflation.start + ' 起';
+    $('#ovYieldSub').textContent = '月初观测 · 单位 % · ' + d.yields.start + ' ~ ' + d.yields.end;
+    $('#ovInflSub').textContent = '月初观测 · 单位 % · ' + d.inflation.start + ' ~ ' + d.inflation.end;
     S.redraw = redrawCurrent;
   }
 
@@ -826,8 +877,8 @@
         '<td><span class="tname">' + esc(r.name) + '</span><span class="tid">' + esc(r.id) + '</span></td>' +
         '<td class="num">' + fmtNum(r.value) + '</td>' +
         '<td class="tunit">' + esc(r.unit) + '</td>' +
-        '<td class="num ' + signCls(r.yoy, .005) + '">' + fmtSigned(r.yoy, 2, yoySuffix) + '</td>' +
-        '<td class="num ' + signCls(r.mom, .005) + '">' + fmtSigned(r.mom, 2, yoySuffix) + '</td>' +
+        '<td class="num ' + signCls(r.yoy, .005) + '">' + fmtChg(r.yoy, 2, yoySuffix) + '</td>' +
+        '<td class="num ' + signCls(r.mom, .005) + '">' + fmtChg(r.mom, 2, yoySuffix) + '</td>' +
         '<td class="num">' + pbar(r.percentile) + '</td>' +
         '<td class="num" style="color:var(--muted)">' + esc(r.date) + '</td>' +
         '</tr>';
@@ -892,6 +943,10 @@
     if (!S.series) return [];
     var key = { value: 'points', yoy: 'yoy', mom: 'mom', percentile: 'percentile' }[metric];
     var arr = S.series[key] || [];
+    if (S.srStartYear && S.srEndYear) {
+      var a = S.srStartYear + '-01-01', b = S.srEndYear + '-12-31';
+      return arr.filter(function (p) { return p[0] >= a && p[0] <= b; });
+    }
     if (!S.years) return arr;
     var last = arr.length ? parseDate(arr[arr.length - 1][0]) : Date.now();
     var cut = last - S.years * 365.25 * 86400000;
@@ -924,18 +979,18 @@
       cfg.unit = d.meta.unit;
       cfg.tipLabel = '原值';
       cfg.zeroLine = isRate;
-      cfg.color = '#1c5c94';
+      cfg.color = '#2563eb';
     } else if (S.metric === 'percentile') {
       cfg.unit = '分位';
       cfg.tipLabel = '分位';
       cfg.refLine = 50; cfg.refLabel = '中位';
       cfg.yFmt = function (v) { return v.toFixed(0); };
-      cfg.color = '#45607a';
+      cfg.color = '#3b82f6';
     } else {
       cfg.unit = isRate ? 'pp' : '%';
       cfg.tipLabel = S.metric === 'yoy' ? '同比' : '环比';
       cfg.zeroLine = true;
-      cfg.color = '#1f5fa8';
+      cfg.color = '#2563eb';
       cfg.yFmt = function (v) { return fmtNum(v, 1) + (isRate ? '' : '%'); };
     }
     cfg.tipLabel = cfg.tipLabel || '数值';
@@ -1029,11 +1084,11 @@
       '</b><br>观测 <b>' + c.trajectory.length + '</b> 个季度<br>定位 <b>' + esc(c.quadrant) + '</b>';
 
     lineChart($('#cyGdp'), c.gdp_history, {
-      height: 220, unit: '%', zeroLine: true, color: '#2e7d5b',
+      height: 220, unit: '%', zeroLine: true, color: '#10b981',
       tipLabel: 'GDP 增速', yFmt: function (v) { return fmtNum(v, 0) + '%'; }
     });
     lineChart($('#cyCpi'), c.cpi_yoy_history, {
-      height: 220, unit: '%', color: '#b4553a',
+      height: 220, unit: '%', color: '#ef4444',
       tipLabel: 'CPI 同比', yFmt: function (v) { return fmtNum(v, 0) + '%'; }
     });
   }
@@ -1041,9 +1096,9 @@
   /* ------------------------------------------------------------ 指数对标 */
 
   var IX_COLORS = {
-    'sh000001': '#b4553a', 'sh000300': '#d07c3a', 'sh000905': '#a67c52',
-    'sh000016': '#8a5a2b', 'sz399001': '#b03a34', 'sz399006': '#d4574f',
-    '.IXIC': '#1c5c94', '.NDX': '#2e7d5b', '.INX': '#45607a', '.DJI': '#6b7a8d'
+    'sh000001': '#ef4444', 'sh000300': '#f59e0b', 'sh000905': '#8b5cf6',
+    'sh000016': '#f59e0b', 'sz399001': '#ec4899', 'sz399006': '#f43f5e',
+    '.IXIC': '#2563eb', '.NDX': '#10b981', '.INX': '#3b82f6', '.DJI': '#64748b'
   };
 
   function loadIndex(force) {
@@ -1072,7 +1127,7 @@
         g.items.map(function (it) {
           var on = S.ixIds.indexOf(it.id) >= 0;
           return '<button class="ix-chip' + (on ? ' on' : '') + '" data-id="' + esc(it.id) + '">' +
-            '<span class="sq" style="background:' + (IX_COLORS[it.id] || '#45607a') + '"></span>' +
+            '<span class="sq" style="background:' + (IX_COLORS[it.id] || '#3b82f6') + '"></span>' +
             esc(it.name) + '<small>' + esc(it.symbol) + '</small></button>';
         }).join('') + '</div></div>';
     }).join('') + '</div>';
@@ -1115,7 +1170,7 @@
     if (!d) return;
     var seriesList = d.rows.slice().reverse().map(function (r) {
       return {
-        label: r.name, color: IX_COLORS[r.id] || '#45607a',
+        label: r.name, color: IX_COLORS[r.id] || '#3b82f6',
         points: d.points[r.id] || []
       };
     });
@@ -1137,7 +1192,7 @@
       return '<tr>' +
         '<td class="rank-num">' + (i + 1) + '</td>' +
         '<td><span class="q-swatch" style="display:inline-block;margin-right:8px;background:' +
-        (IX_COLORS[r.id] || '#45607a') + '"></span><span class="tname">' + esc(r.name) +
+        (IX_COLORS[r.id] || '#3b82f6') + '"></span><span class="tname">' + esc(r.name) +
         '</span><span class="tid">' + esc(r.id) + '</span></td>' +
         '<td><span class="chip">' + esc(r.market) + '</span></td>' +
         '<td class="num">' + fmtNum(r.last, 2) + '</td>' +
@@ -1215,7 +1270,7 @@
 
     if (rr) {
       lineChart($('#sgReal'), rr.points, {
-        height: 230, unit: '%', zeroLine: true, color: '#1c5c94',
+        height: 230, unit: '%', zeroLine: true, color: '#2563eb',
         tipLabel: '实际利率', yFmt: function (v) { return fmtNum(v, 1) + '%'; }
       });
       $('#sgRealNotes').innerHTML = rr.notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
@@ -1223,8 +1278,8 @@
 
     if (cv) {
       multiLineChart($('#sgCurve'), [
-        { label: '10Y−3M', color: '#1c5c94', points: cv.points.map(function (x) { return [x[0], x[1]]; }) },
-        { label: '10Y−2Y', color: '#b4553a', points: cv.points.map(function (x) { return [x[0], x[2]]; }) }
+        { label: '10Y−3M', color: '#2563eb', points: cv.points.map(function (x) { return [x[0], x[1]]; }) },
+        { label: '10Y−2Y', color: '#ef4444', points: cv.points.map(function (x) { return [x[0], x[2]]; }) }
       ], {
         height: 230, zeroLine: true,
         yFmt: function (v) { return fmtNum(v, 1); },
@@ -1243,7 +1298,7 @@
       $('#sgSahmChip').className = 'chip ' + (sahm.triggered ? 'warn' : 'ok');
       $('#sgSahmChip').textContent = (sahm.triggered ? '触发' : '未触发') + ' · 阈值 ' + sahm.threshold;
       lineChart($('#sgSahm'), sahm.points, {
-        height: 230, unit: 'pp', color: '#8a5a2b', yMax: 3,
+        height: 230, unit: 'pp', color: '#f59e0b', yMax: 3,
         refLine: sahm.threshold, refLabel: '触发线 0.50',
         tipLabel: 'Sahm', yFmt: function (v) { return v.toFixed(2); }
       });
@@ -1277,7 +1332,7 @@
     if (rg && rg.ok && rg.rows && rg.rows.length) {
       $('#sgRegimeSub').textContent = rg.portfolio + ' · ' + rg.span;
       $('#sgRegimeBody').innerHTML = rg.rows.map(function (r) {
-        var c = (QUAD[r.quadrant] || {}).color || '#3c4a5c';
+        var c = (QUAD[r.quadrant] || {}).color || '#475569';
         return '<tr>' +
           '<td><span class="q-swatch" style="display:inline-block;margin-right:8px;background:' + c + '"></span>' +
           '<span class="tname">' + esc(r.quadrant) + '</span></td>' +
@@ -1299,7 +1354,7 @@
 
   /* ------------------------------------------------------------ 周期配置 */
 
-  var AL_COLORS = {'股票': '#b4553a', '长期国债': '#1c5c94', '黄金': '#a67c52', '现金': '#45607a'};
+  var AL_COLORS = {'股票': '#ef4444', '长期国债': '#2563eb', '黄金': '#8b5cf6', '现金': '#3b82f6'};
   var AL_QUADS = ['复苏', '过热', '滞胀', '衰退压力'];
 
   function loadAllocation() {
@@ -1363,7 +1418,7 @@
       return '<tr>' +
         '<td class="rank-num">' + (i + 1) + '</td>' +
         '<td><span class="q-swatch" style="display:inline-block;margin-right:8px;background:' +
-        (AL_COLORS[r.asset] || '#45607a') + '"></span><span class="tname">' + esc(r.asset) + '</span></td>' +
+        (AL_COLORS[r.asset] || '#3b82f6') + '"></span><span class="tname">' + esc(r.asset) + '</span></td>' +
         '<td class="num">' + r.n + '</td>' +
         '<td class="num ' + (r.annualized > 0 ? 'pos' : 'neg') + '">' + fmtSigned(r.annualized, 2, '%') + '</td>' +
         '<td class="num ' + (r.excess_annual > 0 ? 'pos' : 'neg') + '">' + fmtSigned(r.excess_annual, 2, '%') + '</td>' +
@@ -1386,7 +1441,7 @@
     });
     $('#alMatrixBody').innerHTML = d.assets.map(function (a) {
       return '<tr><td><span class="q-swatch" style="display:inline-block;margin-right:8px;background:' +
-        (AL_COLORS[a] || '#45607a') + '"></span><span class="tname">' + esc(a) + '</span></td>' +
+        (AL_COLORS[a] || '#3b82f6') + '"></span><span class="tname">' + esc(a) + '</span></td>' +
         AL_QUADS.map(function (q) {
           var row = (d.by_quadrant[q] || []).filter(function (r) { return r.asset === a; })[0];
           var best = bestByQuad[q] === a;
@@ -1511,7 +1566,7 @@
     $('#crRollTitle').textContent = it.macro + ' · 滚动相关性';
     $('#crRollSub').textContent = b ? (b.label + ' · 5 年窗口 · ' + b.span) : '5 年窗口';
     lineChart($('#crRollChart'), pts, {
-      height: 250, unit: '相关系数', zeroLine: true, color: '#1c5c94',
+      height: 250, unit: '相关系数', zeroLine: true, color: '#2563eb',
       tipLabel: '相关系数', yFmt: function (v) { return v.toFixed(2); }
     });
     if (S.view === 'cross') S.redraw = redrawCurrent;
@@ -1592,6 +1647,9 @@
       });
     });
 
+    $('#ovApplyRange').addEventListener('click', applyDashRange);
+    $('#ovResetRange').addEventListener('click', resetDashRange);
+
     $$('#srMetric button').forEach(function (b) {
       b.addEventListener('click', function () {
         $$('#srMetric button').forEach(function (x) { x.classList.remove('on'); });
@@ -1605,8 +1663,18 @@
         $$('#srRange button').forEach(function (x) { x.classList.remove('on'); });
         b.classList.add('on');
         S.years = parseInt(b.getAttribute('data-y'), 10);
+        S.srStartYear = null; S.srEndYear = null;
+        $('#srStartYear').value = ''; $('#srEndYear').value = '';
         renderSeries();
       });
+    });
+    $('#srApplyRange').addEventListener('click', function () {
+      var sy = parseInt($('#srStartYear').value, 10);
+      var ey = parseInt($('#srEndYear').value, 10);
+      if (!sy || !ey || sy > ey) { setStatus('err', '请填写有效的起止年份'); return; }
+      S.srStartYear = sy; S.srEndYear = ey;
+      $$('#srRange button').forEach(function (x) { x.classList.remove('on'); });
+      renderSeries();
     });
     $$('#crRollBench button').forEach(function (b) {
       b.addEventListener('click', function () {

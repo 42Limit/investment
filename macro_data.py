@@ -71,6 +71,14 @@ INDICATORS: dict[str, dict[str, str]] = {
               "freq": "月度", "desc": "流通中现金、活期存款及其他可迅速转换的存款总额。"},
     "DGS3MO": {"group": "利率与货币", "name": "3 个月国债收益率", "unit": "% 年化",
                "freq": "日度", "desc": "短期无风险利率基准，与 10 年期之差是常用的衰退信号。"},
+    "DGS1": {"group": "利率与货币", "name": "1 年期国债收益率", "unit": "% 年化",
+             "freq": "日度", "desc": "美国 1 年期国债到期收益率，短端利率。"},
+    "DGS5": {"group": "利率与货币", "name": "5 年期国债收益率", "unit": "% 年化",
+             "freq": "日度", "desc": "美国 5 年期国债到期收益率，中段利率。"},
+    "DGS7": {"group": "利率与货币", "name": "7 年期国债收益率", "unit": "% 年化",
+             "freq": "日度", "desc": "美国 7 年期国债到期收益率，与 7–10 年期中长债基金直接相关。"},
+    "DGS30": {"group": "利率与货币", "name": "30 年期国债收益率", "unit": "% 年化",
+              "freq": "日度", "desc": "美国 30 年期国债到期收益率，超长端利率。"},
     "T10YIE": {"group": "利率与货币", "name": "10 年盈亏平衡通胀率", "unit": "% 年化",
                "freq": "日度", "desc": "名义国债与同期限通胀保值国债的收益率之差，反映市场长期通胀预期。"},
     "T5YIE": {"group": "利率与货币", "name": "5 年盈亏平衡通胀率", "unit": "% 年化",
@@ -95,6 +103,7 @@ SOURCE_URL = "https://fred.stlouisfed.org/series/"
 RATE_SERIES = {
     "A191RL1Q225SBEA", "UNRATE", "FEDFUNDS", "DGS10", "DGS2", "T10Y2Y",
     "DGS3MO", "T10YIE", "T5YIE", "SAHMREALTIME", "U6RATE",
+    "DGS1", "DGS5", "DGS7", "DGS30",
 }
 
 # 按频率换算「同比」需要回溯的期数。
@@ -215,8 +224,11 @@ def series_payload(series_id: str, *, start: str | None = None, end: str | None 
 
     # 滚动历史分位：当前值在过去 window 期观测里排在什么位置（0~100）。
     # Series.rank 没有 window 参数，必须走 rolling。
+    # 水平型指标（CPI 指数、GDP 总量等）长期单调上行，对原值算分位永远是 99，
+    # 没有信息量——改用同比（百分比变化）算分位；比率型指标（利率、失业率）对原值算。
     min_periods = max(6, window // 3)
-    rank = s.rolling(window, min_periods=min_periods).rank(pct=True) * 100
+    rank_base = s if is_rate else yoy
+    rank = rank_base.rolling(window, min_periods=min_periods).rank(pct=True) * 100
 
     points = [[str(idx.date()), float(v)] for idx, v in s.items()]
     yoy_points = [[str(idx.date()), float(v)] for idx, v in yoy.dropna().items()]
@@ -248,7 +260,7 @@ def series_payload(series_id: str, *, start: str | None = None, end: str | None 
             ("该序列本身以百分比计量，同比与环比均按百分点差（pp）计算，不作比率化处理。"
              if is_rate else
              f"同比回溯 {periods} 期、环比回溯 1 期，均按百分比变化计算。"),
-            f"历史分位为最近 {window} 期滚动排序，属派生值而非 FRED 原始数据；样本不足 {min_periods} 期时不给分位。",
+            f"历史分位为最近 {window} 期滚动排序，属派生值而非 FRED 原始数据；比率型指标按原值、水平型指标按同比计算；样本不足 {min_periods} 期时不给分位。",
             "不同指标的频率、单位与季调口径不同，不可直接横向比较绝对数值。",
         ],
     }
@@ -362,7 +374,7 @@ def overview() -> dict[str, Any]:
         "source": SOURCE_NAME,
         "notes": [
             "「同比」「环比」按指标性质分别给出百分比变化或百分点差，见各行单位列。",
-            "「历史分位」为最新值在最近 N 期滚动样本中的位置，0 表示历史最低、100 表示最高。",
+            "「历史分位」为最新值在最近 N 期滚动样本中的位置（0 最低、100 最高）：比率型指标按原值、水平型指标按同比计算。",
             "所有数值均为 FRED 原始观测或由其直接派生，不含任何插补、外推或估算。",
         ],
     }
@@ -469,11 +481,12 @@ def _quarterly_returns(eq_m: pd.Series) -> pd.Series:
     return _floor(q.dropna(), "Q")
 
 
-def dashboard_series(years: int = 15) -> dict[str, Any]:
+def dashboard_series(years: int = 15, start: str | None = None, end: str | None = None) -> dict[str, Any]:
     """概览页用的两张对照图：收益率曲线与通胀。
 
     日频序列按月取末值再下发，避免概览页为两个小图拉取上兆的原始点。
     这是同一条序列的抽样，不是重新构造。
+    start / end（YYYY-MM-DD）可指定自定义时间窗口；不传则取最近 years 年。
     """
     def monthly(sid: str) -> pd.Series:
         s = fetch(sid)
@@ -483,15 +496,23 @@ def dashboard_series(years: int = 15) -> dict[str, Any]:
 
     def pack(d: dict[str, pd.Series]) -> dict[str, Any]:
         common_end = min(s.index[-1] for s in d.values())
-        start = common_end - pd.DateOffset(years=years)
+        if end:
+            common_end = min(common_end, pd.Timestamp(end))
+        if start:
+            start_ts = pd.Timestamp(start)
+        else:
+            start_ts = common_end - pd.DateOffset(years=years)
         out = {}
         for label, s in d.items():
-            sub = s.loc[start:common_end]
+            sub = s.loc[start_ts:common_end]
             out[label] = [[str(i.date()), float(v)] for i, v in sub.items()]
-        return {"series": out, "start": str(start.date()), "end": str(common_end.date())}
+        return {"series": out, "start": str(start_ts.date()), "end": str(common_end.date())}
 
-    dgs10 = monthly("DGS10")
-    dgs2 = monthly("DGS2")
+    maturities = {
+        "3 个月": "DGS3MO", "1 年期": "DGS1", "2 年期": "DGS2",
+        "5 年期": "DGS5", "7 年期": "DGS7", "10 年期": "DGS10", "30 年期": "DGS30",
+    }
+    yields = {label: monthly(sid) for label, sid in maturities.items()}
     cpi = monthly("CPIAUCSL")
     core = monthly("CPILFESL")
     cpi_yoy = (cpi.pct_change(12, fill_method=None) * 100).dropna()
@@ -500,10 +521,10 @@ def dashboard_series(years: int = 15) -> dict[str, Any]:
     return {
         "ok": True,
         "years": years,
-        "yields": pack({"10 年期": dgs10, "2 年期": dgs2}),
+        "yields": pack(yields),
         "inflation": pack({"CPI 同比": cpi_yoy, "核心 CPI 同比": core_yoy}),
         "notes": [
-            "收益率曲线：10 年期与 2 年期美国国债到期收益率，按月初观测展示，单位 %。",
+            "收益率：美国国债 3 个月、1 年、2 年、5 年、7 年、10 年、30 年到期收益率，按月初观测展示，单位 %。",
             "通胀：CPI 与核心 CPI 的同比增速，按月初观测展示，单位 %。",
             "日频序列按月取末值展示，仅为抽样降采样，未改变观测口径。",
         ],
