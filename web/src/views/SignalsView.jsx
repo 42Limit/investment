@@ -3,7 +3,7 @@ import { api, settle, fmtNum, fmtSigned } from '../lib.js';
 import { LineChart, MultiLineChart, Notes, ErrState } from '../components.jsx';
 import { useApp } from '../context.js';
 
-const QUAD_COLOR = { '复苏': '#10b981', '过热': '#ef4444', '滞胀': '#f59e0b', '衰退压力': '#3b82f6' };
+const QUAD_COLOR = { '复苏': '#1e8e5a', '过热': '#d93025', '滞胀': '#f29900', '衰退压力': '#4285f4' };
 
 export default function SignalsView() {
   const app = useApp();
@@ -22,7 +22,7 @@ export default function SignalsView() {
   useEffect(() => { load(); }, [load]);
 
   const realCfg = useMemo(() => ({
-    height: 230, unit: '%', zeroLine: true, color: '#2563eb',
+    height: 230, unit: '%', zeroLine: true, color: '#1a73e8',
     tipLabel: '实际利率', yFmt: (v) => fmtNum(v, 1) + '%'
   }), []);
   const curveCfg = useMemo(() => ({
@@ -31,7 +31,7 @@ export default function SignalsView() {
     tipFmt: (v) => fmtNum(v, 2) + ' pp'
   }), []);
   const sahmCfg = useMemo(() => ({
-    height: 230, unit: 'pp', color: '#f59e0b', yMax: 3,
+    height: 230, unit: 'pp', color: '#f29900', yMax: 3,
     refLine: 0.5, refLabel: '触发线 0.50',
     tipLabel: 'Sahm', yFmt: (v) => v.toFixed(2)
   }), []);
@@ -51,8 +51,8 @@ export default function SignalsView() {
   }, [sahmForNotes]);
 
   const curveSeries = useMemo(() => cvForSeries ? [
-    { label: '10Y−3M', color: '#2563eb', points: cvForSeries.points.map((x) => [x[0], x[1]]) },
-    { label: '10Y−2Y', color: '#ef4444', points: cvForSeries.points.map((x) => [x[0], x[2]]) }
+    { label: '10Y−3M', color: '#1a73e8', points: cvForSeries.points.map((x) => [x[0], x[1]]) },
+    { label: '10Y−2Y', color: '#d93025', points: cvForSeries.points.map((x) => [x[0], x[2]]) }
   ] : [], [cvForSeries]);
 
   if (err && !sg) {
@@ -252,7 +252,7 @@ export default function SignalsView() {
               <tbody id="sgRegimeBody">
                 {rg && rg.ok && rg.rows && rg.rows.length ? rg.rows.map((r) => (
                   <tr key={r.quadrant}>
-                    <td><span className="q-swatch" style={{ display: 'inline-block', marginRight: 8, background: QUAD_COLOR[r.quadrant] || '#475569' }} /><span className="tname">{r.quadrant}</span></td>
+                    <td><span className="q-swatch" style={{ display: 'inline-block', marginRight: 8, background: QUAD_COLOR[r.quadrant] || '#3c4043' }} /><span className="tname">{r.quadrant}</span></td>
                     <td className="num">{r.n}</td>
                     <td className={'num ' + (r.annualized > 0 ? 'pos' : 'neg')}>{fmtSigned(r.annualized, 2, '%')}</td>
                     <td className={'num ' + (r.avg_quarter > 0 ? 'pos' : 'neg')}>{fmtSigned(r.avg_quarter, 2, '%')}</td>

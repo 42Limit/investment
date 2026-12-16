@@ -4,9 +4,9 @@ import { MultiLineChart, Notes, ErrState } from '../components.jsx';
 import { useApp } from '../context.js';
 
 const IX_COLORS = {
-  'sh000001': '#ef4444', 'sh000300': '#f59e0b', 'sh000905': '#8b5cf6',
-  'sh000016': '#f59e0b', 'sz399001': '#ec4899', 'sz399006': '#f43f5e',
-  '.IXIC': '#2563eb', '.NDX': '#10b981', '.INX': '#3b82f6', '.DJI': '#64748b'
+  'sh000001': '#d93025', 'sh000300': '#f29900', 'sh000905': '#9334e6',
+  'sh000016': '#f29900', 'sz399001': '#d81b60', 'sz399006': '#e8710a',
+  '.IXIC': '#1a73e8', '.NDX': '#1e8e5a', '.INX': '#4285f4', '.DJI': '#5f6368'
 };
 const RANGES = [['0.25', '3 月'], ['0.5', '6 月'], ['1', '1 年'], ['3', '3 年'], ['5', '5 年']];
 
@@ -66,7 +66,7 @@ export default function IndexView() {
   const seriesList = useMemo(() => {
     if (!data) return [];
     return data.rows.slice().reverse().map((r) => ({
-      label: r.name, color: IX_COLORS[r.id] || '#3b82f6', points: data.points[r.id] || []
+      label: r.name, color: IX_COLORS[r.id] || '#4285f4', points: data.points[r.id] || []
     }));
   }, [data]);
   const chartCfg = useMemo(() => ({
@@ -132,7 +132,7 @@ export default function IndexView() {
                         return (
                           <button type="button" key={it.id} className={'ix-chip' + (on ? ' on' : '')}
                             aria-pressed={on} data-id={it.id} onClick={() => toggle(it.id)}>
-                            <span className="sq" style={{ background: IX_COLORS[it.id] || '#3b82f6' }} />
+                            <span className="sq" style={{ background: IX_COLORS[it.id] || '#4285f4' }} />
                             {it.name}<small>{it.symbol}</small>
                           </button>
                         );
@@ -190,7 +190,7 @@ export default function IndexView() {
                   <tr key={r.id}>
                     <td className="rank-num">{i + 1}</td>
                     <td>
-                      <span className="q-swatch" style={{ display: 'inline-block', marginRight: 8, background: IX_COLORS[r.id] || '#3b82f6' }} />
+                      <span className="q-swatch" style={{ display: 'inline-block', marginRight: 8, background: IX_COLORS[r.id] || '#4285f4' }} />
                       <span className="tname">{r.name}</span><span className="tid">{r.id}</span>
                     </td>
                     <td><span className="chip">{r.market}</span></td>

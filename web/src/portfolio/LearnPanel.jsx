@@ -10,7 +10,7 @@ const CATS = CATEGORIES;
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-function colorFor(name) { return ASSET_COLOR[name] || '#7d8fa8'; }
+function colorFor(name) { return ASSET_COLOR[name] || '#9aa0a6'; }
 
 function comboBar(weights) {
   const total = sumWeights(weights);
@@ -51,8 +51,8 @@ function LabChart({ values, capital }) {
     let grid = '';
     for (let g = 0; g <= 4; g++) {
       const gv = lo + span * g / 4, gy = y(gv);
-      grid += '<line x1="' + L + '" y1="' + gy.toFixed(1) + '" x2="' + (W - R) + '" y2="' + gy.toFixed(1) + '" stroke="#e9edf3"/>' +
-        '<text x="' + (L - 9) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#8a96a6">' +
+      grid += '<line x1="' + L + '" y1="' + gy.toFixed(1) + '" x2="' + (W - R) + '" y2="' + gy.toFixed(1) + '" stroke="#eef0f2"/>' +
+        '<text x="' + (L - 9) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#9aa0a6">' +
         (gv / 10000).toFixed(1) + '万</text>';
     }
     const pts = values.map((p, i) => x(i).toFixed(1) + ',' + y(p.value).toFixed(1));
@@ -63,19 +63,19 @@ function LabChart({ values, capital }) {
     for (let i = 0; i < values.length; i += step) labels.push(i);
     if (labels[labels.length - 1] !== values.length - 1) labels.push(values.length - 1);
     const xaxis = labels.map((idx) =>
-      '<text x="' + x(idx).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10.5" fill="#8a96a6">' +
+      '<text x="' + x(idx).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10.5" fill="#9aa0a6">' +
       esc(values[idx].date) + '</text>').join('');
     let baseline = '';
     if (capital >= lo && capital <= hi) {
       baseline = '<line x1="' + L + '" y1="' + y(capital).toFixed(1) + '" x2="' + (W - R) + '" y2="' + y(capital).toFixed(1) +
-        '" stroke="#b7c2d0" stroke-width="1" stroke-dasharray="4 4"/>';
+        '" stroke="#dadce0" stroke-width="1" stroke-dasharray="4 4"/>';
     }
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="回测净值曲线">' +
       '<defs><linearGradient id="labGrad" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="#2b6ca8" stop-opacity="0.20"/>' +
-      '<stop offset="100%" stop-color="#2b6ca8" stop-opacity="0.01"/></linearGradient></defs>' +
+      '<stop offset="0%" stop-color="#1a73e8" stop-opacity="0.20"/>' +
+      '<stop offset="100%" stop-color="#1a73e8" stop-opacity="0.01"/></linearGradient></defs>' +
       grid + baseline + '<path d="' + area + '" fill="url(#labGrad)"/>' +
-      '<path d="' + line + '" fill="none" stroke="#1c4e80" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="' + line + '" fill="none" stroke="#1558b0" stroke-width="2.2" stroke-linejoin="round"/>' +
       xaxis + '</svg>';
   }, [values, capital]);
   return <div className="chart-box lab-chart" id="lab-chart" dangerouslySetInnerHTML={{ __html: html }} />;

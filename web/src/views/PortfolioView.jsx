@@ -31,8 +31,8 @@ function EquityChart({ snaps }) {
     const gv = lo + span * g / 4, gy = y(gv);
     grid.push(
       <g key={g}>
-        <line x1={L} y1={gy.toFixed(1)} x2={W - R} y2={gy.toFixed(1)} stroke="#e9edf3" strokeWidth="1" />
-        <text x={L - 9} y={(gy + 4).toFixed(1)} textAnchor="end" fontSize="10.5" fill="#8a96a6">{shortMoney(gv)}</text>
+        <line x1={L} y1={gy.toFixed(1)} x2={W - R} y2={gy.toFixed(1)} stroke="#eef0f2" strokeWidth="1" />
+        <text x={L - 9} y={(gy + 4).toFixed(1)} textAnchor="end" fontSize="10.5" fill="#9aa0a6">{shortMoney(gv)}</text>
       </g>
     );
   }
@@ -47,18 +47,18 @@ function EquityChart({ snaps }) {
     <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label="资产曲线">
       <defs>
         <linearGradient id="eqGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#2b6ca8" stopOpacity="0.20" />
-          <stop offset="100%" stopColor="#2b6ca8" stopOpacity="0.01" />
+          <stop offset="0%" stopColor="#1a73e8" stopOpacity="0.20" />
+          <stop offset="100%" stopColor="#1a73e8" stopOpacity="0.01" />
         </linearGradient>
       </defs>
       {grid}
       <path d={area} fill="url(#eqGrad)" />
-      <path d={line} fill="none" stroke="#1c4e80" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={line} fill="none" stroke="#1558b0" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
       {xlabels.map((i) => (
-        <text key={i} x={x(i).toFixed(1)} y={H - 10} textAnchor="middle" fontSize="10.5" fill="#8a96a6">{snaps[i].date.slice(5)}</text>
+        <text key={i} x={x(i).toFixed(1)} y={H - 10} textAnchor="middle" fontSize="10.5" fill="#9aa0a6">{snaps[i].date.slice(5)}</text>
       ))}
       {snaps.map((s, i) => (
-        <circle key={s.id || i} cx={x(i).toFixed(1)} cy={y(s.value).toFixed(1)} r="3.2" fill="#fff" stroke="#1c4e80" strokeWidth="1.8">
+        <circle key={s.id || i} cx={x(i).toFixed(1)} cy={y(s.value).toFixed(1)} r="3.2" fill="#fff" stroke="#1558b0" strokeWidth="1.8">
           <title>{s.date}　总市值 {money(s.value)}{s.diff == null ? '' : '　较上期 ' + signedMoney(s.diff)}</title>
         </circle>
       ))}
@@ -86,14 +86,14 @@ function Donut({ byCat, total }) {
   });
   return (
     <svg viewBox="0 0 190 190" role="img" aria-label="资产配置环形图">
-      <circle cx="95" cy="95" r="68" fill="none" stroke="#eef1f6" strokeWidth="22" />
+      <circle cx="95" cy="95" r="68" fill="none" stroke="#f1f3f4" strokeWidth="22" />
       {segs}
       {total ? (
         <>
-          <text x="95" y="90" textAnchor="middle" fontSize="12" fill="#6d7a8c">总市值</text>
-          <text x="95" y="112" textAnchor="middle" fontSize="17" fontWeight="600" fill="#1b2430">{shortMoney(total)}</text>
+          <text x="95" y="90" textAnchor="middle" fontSize="12" fill="#5f6368">总市值</text>
+          <text x="95" y="112" textAnchor="middle" fontSize="17" fontWeight="600" fill="#202124">{shortMoney(total)}</text>
         </>
-      ) : <text x="95" y="100" textAnchor="middle" fontSize="12" fill="#6d7a8c">暂无持仓</text>}
+      ) : <text x="95" y="100" textAnchor="middle" fontSize="12" fill="#5f6368">暂无持仓</text>}
     </svg>
   );
 }

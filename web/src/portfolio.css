@@ -1,20 +1,20 @@
 .pd-scope {
   --bg: #f5f7fa;
   --panel: #ffffff;
-  --ink: #1b2430;
-  --ink-2: #3a4658;
-  --muted: #6d7a8c;
-  --line: #e4e9f0;
-  --line-soft: #eef1f6;
-  --brand: #1c4e80;
-  --brand-2: #2b6ca8;
-  --brand-soft: #eaf2fa;
-  --up: #cf413b;
-  --down: #12946f;
-  --warn: #b3771c;
-  --warn-soft: #fdf4e5;
-  --shadow: 0 1px 2px rgba(20, 35, 60, .04), 0 6px 20px rgba(20, 35, 60, .035);
-  --radius: 14px;
+  --ink: #202124;
+  --ink-2: #3c4043;
+  --muted: #5f6368;
+  --line: #e8eaed;
+  --line-soft: #f1f3f4;
+  --brand: #1a73e8;
+  --brand-2: #4285f4;
+  --brand-soft: #e8f0fe;
+  --up: #d93025;
+  --down: #1e8e5a;
+  --warn: #e37400;
+  --warn-soft: #fef7e0;
+  --shadow: 0 1px 2px rgba(60,64,67,.10), 0 1px 3px 1px rgba(60,64,67,.05);
+  --radius: 16px;
 }
 .pd-scope [hidden] { display: none !important; }
 .pd-scope button, .pd-scope input, .pd-scope select { font: inherit; color: inherit; }
@@ -111,13 +111,13 @@
   transition: all .15s;
   white-space: nowrap;
 }
-.pd-scope .btn:hover { border-color: #c8d2e0; background: #fafbfd; }
+.pd-scope .btn:hover { border-color: #c8d2e0; background: #fafbfc; }
 .pd-scope .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
 .pd-scope .btn-primary:hover { background: var(--brand-2); border-color: var(--brand-2); }
 .pd-scope .btn-ghost { background: transparent; }
 .pd-scope .btn-sm { padding: 5px 10px; font-size: 12px; }
-.pd-scope .btn-danger-ghost { color: var(--up); border-color: #eccfcd; background: transparent; }
-.pd-scope .btn-danger-ghost:hover { background: #fdf2f1; border-color: #e2b7b4; }
+.pd-scope .btn-danger-ghost { color: var(--up); border-color: #f6c5c2; background: transparent; }
+.pd-scope .btn-danger-ghost:hover { background: #fce8e6; border-color: #e2b7b4; }
 .pd-scope .content { padding: 22px 28px 36px; max-width: 1500px; width: 100%; }
 .pd-scope .view { display: none; }
 .pd-scope .view.active { display: block; animation: fade .18s ease-out; }
@@ -181,9 +181,9 @@
 .pd-scope th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .pd-scope td { padding: 11px 10px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
 .pd-scope tbody tr:last-child td { border-bottom: 0; }
-.pd-scope tbody tr:hover { background: #fafbfd; }
+.pd-scope tbody tr:hover { background: #fafbfc; }
 .pd-scope th.r, .pd-scope td.r { text-align: right; font-variant-numeric: tabular-nums; }
-.pd-scope tfoot td { font-weight: 650; border-top: 1px solid var(--line); background: #fafbfd; }
+.pd-scope tfoot td { font-weight: 650; border-top: 1px solid var(--line); background: #fafbfc; }
 .pd-scope .code { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .pd-scope .name-cell { font-weight: 600; }
 .pd-scope .sub-cell { font-size: 11px; color: var(--muted); font-weight: 400; }
@@ -249,7 +249,7 @@
 .pd-scope .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 .pd-scope .sort-link { cursor: pointer; border-bottom: 1px dashed #b9c4d2; padding-bottom: 1px; }
 .pd-scope .sort-link:hover { color: var(--brand); border-bottom-color: var(--brand); }
-.pd-scope .toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: #1b2430; color: #fff; padding: 10px 18px; border-radius: 9px; font-size: 12.5px; z-index: 80; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.pd-scope .toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: #202124; color: #fff; padding: 10px 18px; border-radius: 9px; font-size: 12.5px; z-index: 80; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
 .pd-scope .ni-learn { border-radius: 50%; }
 .pd-scope .ni-learn::after { border: 1.6px dashed currentColor; inset: 2px; border-radius: 50%; }
 .pd-scope .progress-track { height: 7px; background: var(--line-soft); border-radius: 999px; overflow: hidden; margin-bottom: 16px; }
@@ -259,7 +259,7 @@
   border: 1px solid var(--line); border-radius: 11px; padding: 13px 14px;
   background: #fff; display: flex; flex-direction: column; gap: 7px;
 }
-.pd-scope .checkpoint.done { background: #f4faf7; border-color: #cbe7dc; }
+.pd-scope .checkpoint.done { background: #e6f4ea; border-color: #cbe7dc; }
 .pd-scope .checkpoint-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pd-scope .checkpoint-no { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .pd-scope .checkpoint-flag { font-size: 11px; color: var(--muted); font-weight: 600; }
@@ -270,10 +270,10 @@
 .pd-scope .checkpoint-foot { margin-top: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-top: 3px; }
 .pd-scope .state-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
 .pd-scope .state-card { border-radius: 11px; padding: 14px 15px; border: 1px solid var(--line); }
-.pd-scope .state-prosperity { background: #eff5fb; border-color: #d8e6f4; }
-.pd-scope .state-recession { background: #edf8f3; border-color: #d3ebdf; }
-.pd-scope .state-inflation { background: #fdf6ea; border-color: #f1e2c6; }
-.pd-scope .state-deflation { background: #f1f3f8; border-color: #e0e5ef; }
+.pd-scope .state-prosperity { background: #e8f0fe; border-color: #d8e6f4; }
+.pd-scope .state-recession { background: #e6f4ea; border-color: #d3ebdf; }
+.pd-scope .state-inflation { background: #fef7e0; border-color: #f1e2c6; }
+.pd-scope .state-deflation { background: #f1f3f4; border-color: #e0e5ef; }
 .pd-scope .state-head { font-size: 11.5px; color: var(--muted); letter-spacing: 1px; }
 .pd-scope .state-asset { font-size: 19px; font-weight: 650; margin: 3px 0 7px; }
 .pd-scope .state-body { font-size: 12px; line-height: 1.65; color: var(--ink-2); }
@@ -358,20 +358,20 @@
 }
 .pd-scope .toast { display: flex; align-items: center; gap: 10px; }
 .pd-scope .toast.err { background: #b91c1c; }
-.pd-scope .toast .toast-act { background: none; border: 0; color: #fde047; cursor: pointer; font-weight: 600; text-decoration: underline; font-size: 12.5px; padding: 0; }
+.pd-scope .toast .toast-act { background: none; border: 0; color: #fbbc04; cursor: pointer; font-weight: 600; text-decoration: underline; font-size: 12.5px; padding: 0; }
 .pd-scope .overlay-mask { position: fixed; inset: 0; z-index: 150; background: rgba(15,23,42,.45); display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh; }
 .pd-scope .palette { width: min(580px, 92vw); background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 50px rgba(15,23,42,.3); border: 1px solid #dbe3ef; }
-.pd-scope .palette-input { width: 100%; border: 0; border-bottom: 1px solid #e5e7eb; padding: 14px 16px; font-size: 15px; outline: none; }
+.pd-scope .palette-input { width: 100%; border: 0; border-bottom: 1px solid #e8eaed; padding: 14px 16px; font-size: 15px; outline: none; }
 .pd-scope .palette-list { max-height: 330px; overflow-y: auto; padding: 6px; }
-.pd-scope .palette-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; background: none; padding: 9px 12px; border-radius: 8px; font-size: 13.5px; color: #0f172a; cursor: pointer; }
-.pd-scope .palette-item.active, .pd-scope .palette-item:hover { background: #eff6ff; color: #1d4ed8; }
-.pd-scope .palette-item .palette-hint { color: #64748b; font-size: 11.5px; font-family: var(--mono); white-space: nowrap; }
-.pd-scope .palette-empty { padding: 18px 12px; color: #64748b; font-size: 13px; }
-.pd-scope .palette-foot { display: flex; gap: 16px; padding: 9px 14px; border-top: 1px solid #e5e7eb; color: #64748b; font-size: 11.5px; background: #f8faff; }
-.pd-scope .palette-head { padding: 14px 16px 6px; font-size: 15px; font-weight: 600; color: #0f172a; }
-.pd-scope kbd { display: inline-block; border: 1px solid #cbd5e1; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 11px; font-family: var(--mono); background: #f8fafc; color: #334155; margin: 0 1px; }
+.pd-scope .palette-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; background: none; padding: 9px 12px; border-radius: 8px; font-size: 13.5px; color: #202124; cursor: pointer; }
+.pd-scope .palette-item.active, .pd-scope .palette-item:hover { background: #e8f0fe; color: #1d4ed8; }
+.pd-scope .palette-item .palette-hint { color: #5f6368; font-size: 11.5px; font-family: var(--mono); white-space: nowrap; }
+.pd-scope .palette-empty { padding: 18px 12px; color: #5f6368; font-size: 13px; }
+.pd-scope .palette-foot { display: flex; gap: 16px; padding: 9px 14px; border-top: 1px solid #e8eaed; color: #5f6368; font-size: 11.5px; background: #fafbfc; }
+.pd-scope .palette-head { padding: 14px 16px 6px; font-size: 15px; font-weight: 600; color: #202124; }
+.pd-scope kbd { display: inline-block; border: 1px solid #cbd5e1; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 11px; font-family: var(--mono); background: #f8f9fa; color: #334155; margin: 0 1px; }
 .pd-scope .shortcut-list { list-style: none; padding: 6px 16px 16px; margin: 0; }
-.pd-scope .shortcut-list li { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid #eef3fa; font-size: 13px; }
+.pd-scope .shortcut-list li { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid #f1f3f4; font-size: 13px; }
 .pd-scope .shortcut-list li:last-child { border-bottom: 0; }
 /* ================================================================ React 合并页布局 */
 .pd-scope{font-size:14px;line-height:1.6;color:var(--ink);background:var(--bg);padding:18px 22px 30px;border-radius:14px}

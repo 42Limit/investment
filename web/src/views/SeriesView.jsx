@@ -69,19 +69,19 @@ export default function SeriesView() {
       c.unit = series.meta.unit;
       c.tipLabel = '原值';
       c.zeroLine = isRate;
-      c.color = '#2563eb';
+      c.color = '#1a73e8';
     } else if (metric === 'percentile') {
       c.unit = '分位';
       c.tipLabel = '分位';
       c.refLine = 50;
       c.refLabel = '中位';
       c.yFmt = (v) => v.toFixed(0);
-      c.color = '#3b82f6';
+      c.color = '#4285f4';
     } else {
       c.unit = isRate ? 'pp' : '%';
       c.tipLabel = metric === 'yoy' ? '同比' : '环比';
       c.zeroLine = true;
-      c.color = '#2563eb';
+      c.color = '#1a73e8';
       c.yFmt = (v) => fmtNum(v, 1) + (isRate ? '' : '%');
     }
     c.tipLabel = c.tipLabel || '数值';

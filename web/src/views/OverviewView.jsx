@@ -3,7 +3,7 @@ import { api, settle, fmtNum, fmtSigned, fmtChg, quarterLabel, signCls } from '.
 import { MultiLineChart, Notes } from '../components.jsx';
 import { useApp } from '../context.js';
 
-const DASH_COLORS = ['#2563eb', '#f97316', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#eab308'];
+const DASH_COLORS = ['#1a73e8', '#e8710a', '#1e8e5a', '#9334e6', '#d81b60', '#00acc1', '#f9ab00'];
 const QUAD_CLS = { '过热': 'q-overheat', '复苏': 'q-recovery', '滞胀': 'q-stagflation', '衰退压力': 'q-slowdown' };
 const GROUPS = ['', '产出', '通胀', '就业', '利率与货币', '房地产与市场'];
 

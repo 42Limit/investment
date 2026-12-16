@@ -3,7 +3,7 @@ import { api, fmtNum, fmtSigned } from '../lib.js';
 import { Notes, ErrState } from '../components.jsx';
 import { useApp } from '../context.js';
 
-const AL_COLORS = { '股票': '#ef4444', '长期国债': '#2563eb', '黄金': '#8b5cf6', '现金': '#3b82f6' };
+const AL_COLORS = { '股票': '#d93025', '长期国债': '#1a73e8', '黄金': '#9334e6', '现金': '#4285f4' };
 const AL_QUADS = ['复苏', '过热', '滞胀', '衰退压力'];
 const QUAD_CLS = { '过热': 'q-overheat', '复苏': 'q-recovery', '滞胀': 'q-stagflation', '衰退压力': 'q-slowdown' };
 
@@ -135,7 +135,7 @@ export default function AllocationView() {
                 {rankRows.length ? rankRows.map((r, i) => (
                   <tr key={r.asset}>
                     <td className="rank-num">{i + 1}</td>
-                    <td><span className="q-swatch" style={{ display: 'inline-block', marginRight: 8, background: AL_COLORS[r.asset] || '#3b82f6' }} /><span className="tname">{r.asset}</span></td>
+                    <td><span className="q-swatch" style={{ display: 'inline-block', marginRight: 8, background: AL_COLORS[r.asset] || '#4285f4' }} /><span className="tname">{r.asset}</span></td>
                     <td className="num">{r.n}</td>
                     <td className={'num ' + (r.annualized > 0 ? 'pos' : 'neg')}>{fmtSigned(r.annualized, 2, '%')}</td>
                     <td className={'num ' + (r.excess_annual > 0 ? 'pos' : 'neg')}>{fmtSigned(r.excess_annual, 2, '%')}</td>
@@ -173,7 +173,7 @@ export default function AllocationView() {
               <tbody id="alMatrixBody">
                 {d.assets.map((a) => (
                   <tr key={a}>
-                    <td><span className="q-swatch" style={{ display: 'inline-block', marginRight: 8, background: AL_COLORS[a] || '#3b82f6' }} /><span className="tname">{a}</span></td>
+                    <td><span className="q-swatch" style={{ display: 'inline-block', marginRight: 8, background: AL_COLORS[a] || '#4285f4' }} /><span className="tname">{a}</span></td>
                     {AL_QUADS.map((q) => {
                       const row = (d.by_quadrant[q] || []).find((r) => r.asset === a);
                       const isBest = bestByQuad[q] === a;

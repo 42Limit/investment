@@ -4,10 +4,10 @@ import { LineChart, ScatterChart, Notes, ErrState } from '../components.jsx';
 import { useApp } from '../context.js';
 
 const QUAD = {
-  '复苏': { color: '#10b981', cond: '增长扩张 · 通胀偏低' },
-  '过热': { color: '#ef4444', cond: '增长扩张 · 通胀偏高' },
-  '滞胀': { color: '#f59e0b', cond: '增长放缓 · 通胀偏高' },
-  '衰退压力': { color: '#3b82f6', cond: '增长放缓 · 通胀偏低' }
+  '复苏': { color: '#1e8e5a', cond: '增长扩张 · 通胀偏低' },
+  '过热': { color: '#d93025', cond: '增长扩张 · 通胀偏高' },
+  '滞胀': { color: '#f29900', cond: '增长放缓 · 通胀偏高' },
+  '衰退压力': { color: '#4285f4', cond: '增长放缓 · 通胀偏低' }
 };
 
 export default function CycleView() {
@@ -28,11 +28,11 @@ export default function CycleView() {
     height: 460, xMid: c.cpi_threshold, yMid: c.gdp_threshold, recent: c.recent_window || 12
   } : null, [c]);
   const gdpCfg = useMemo(() => ({
-    height: 220, unit: '%', zeroLine: true, color: '#10b981',
+    height: 220, unit: '%', zeroLine: true, color: '#1e8e5a',
     tipLabel: 'GDP 增速', yFmt: (v) => fmtNum(v, 0) + '%'
   }), []);
   const cpiCfg = useMemo(() => ({
-    height: 220, unit: '%', color: '#ef4444',
+    height: 220, unit: '%', color: '#d93025',
     tipLabel: 'CPI 同比', yFmt: (v) => fmtNum(v, 0) + '%'
   }), []);
 

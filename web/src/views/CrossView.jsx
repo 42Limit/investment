@@ -41,7 +41,7 @@ export default function CrossView() {
   const it = items[sel];
 
   const rollCfg = useMemo(() => ({
-    height: 250, unit: '相关系数', zeroLine: true, color: '#2563eb',
+    height: 250, unit: '相关系数', zeroLine: true, color: '#1a73e8',
     tipLabel: '相关系数', yFmt: (v) => v.toFixed(2)
   }), []);
 

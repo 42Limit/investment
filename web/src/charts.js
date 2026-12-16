@@ -2,21 +2,21 @@
 const NS = 'http://www.w3.org/2000/svg';
 
   var CHART_COLORS = {
-    line: '#2563eb',
-    area: 'rgba(37,99,235,.14)',
-    ref: '#94a3b8',
-    grid: '#e5e7eb',
-    axis: '#cbd5e1',
-    text: '#64748b',
-    up: '#2563eb',
-    down: '#f97316'
+    line: '#1a73e8',
+    area: 'rgba(26,115,232,.13)',
+    ref: '#9aa0a6',
+    grid: '#eef0f2',
+    axis: '#dadce0',
+    text: '#5f6368',
+    up: '#1a73e8',
+    down: '#e8710a'
   };
 
   var QUAD = {
-    '复苏': { color: '#10b981', cond: '增长扩张 · 通胀偏低' },
-    '过热': { color: '#ef4444', cond: '增长扩张 · 通胀偏高' },
-    '滞胀': { color: '#f59e0b', cond: '增长放缓 · 通胀偏高' },
-    '衰退压力': { color: '#3b82f6', cond: '增长放缓 · 通胀偏低' }
+    '复苏': { color: '#1e8e5a', cond: '增长扩张 · 通胀偏低' },
+    '过热': { color: '#d93025', cond: '增长扩张 · 通胀偏高' },
+    '滞胀': { color: '#f29900', cond: '增长放缓 · 通胀偏高' },
+    '衰退压力': { color: '#4285f4', cond: '增长放缓 · 通胀偏低' }
   };
 
 export function el(tag, attrs, kids) {

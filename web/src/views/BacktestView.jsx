@@ -79,8 +79,8 @@ function curveSvg(values) {
   let g = '';
   for (let q = 0; q <= 4; q++) {
     const gv = lo + span * q / 4, gy = Y(gv);
-    g += '<line x1="' + L + '" y1="' + gy.toFixed(1) + '" x2="' + (W - R) + '" y2="' + gy.toFixed(1) + '" stroke="#e5e7eb"/>' +
-      '<text x="' + (L - 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#64748b">' + (gv / 10000).toFixed(1) + '万</text>';
+    g += '<line x1="' + L + '" y1="' + gy.toFixed(1) + '" x2="' + (W - R) + '" y2="' + gy.toFixed(1) + '" stroke="#eef0f2"/>' +
+      '<text x="' + (L - 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#5f6368">' + (gv / 10000).toFixed(1) + '万</text>';
   }
   const pts = values.map((p, i) => X(i).toFixed(1) + ',' + Y(p[1]).toFixed(1));
   const line = 'M' + pts.join(' L');
@@ -89,14 +89,14 @@ function curveSvg(values) {
   const idx = [];
   for (let i = 0; i < values.length; i += step) idx.push(i);
   if (idx[idx.length - 1] !== values.length - 1) idx.push(values.length - 1);
-  const xl = idx.map((k) => '<text x="' + X(k).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="10.5" fill="#64748b">' + esc(values[k][0].slice(0, 7)) + '</text>').join('');
+  const xl = idx.map((k) => '<text x="' + X(k).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="10.5" fill="#5f6368">' + esc(values[k][0].slice(0, 7)) + '</text>').join('');
   let dots = '';
   [0, values.length - 1].forEach((k) => {
-    dots += '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(values[k][1]).toFixed(1) + '" r="4" fill="#fff" stroke="#2563eb" stroke-width="2"><title>' + esc(values[k][0]) + '　' + money(values[k][1]) + ' 元</title></circle>';
+    dots += '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(values[k][1]).toFixed(1) + '" r="4" fill="#fff" stroke="#1a73e8" stroke-width="2"><title>' + esc(values[k][0]) + '　' + money(values[k][1]) + ' 元</title></circle>';
   });
   return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0%" stop-color="#2563eb" stop-opacity=".22"/><stop offset="100%" stop-color="#2563eb" stop-opacity=".01"/></linearGradient></defs>' +
-    g + '<path d="' + area + '" fill="url(#cg)"/><path d="' + line + '" fill="none" stroke="#2563eb" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>' + xl + dots + '</svg>';
+    '<stop offset="0%" stop-color="#1a73e8" stop-opacity=".22"/><stop offset="100%" stop-color="#1a73e8" stop-opacity=".01"/></linearGradient></defs>' +
+    g + '<path d="' + area + '" fill="url(#cg)"/><path d="' + line + '" fill="none" stroke="#1a73e8" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>' + xl + dots + '</svg>';
 }
 
 function Bars({ obj, isMoney }) {
@@ -552,15 +552,15 @@ export default function BacktestView() {
 
             <div className="empty-state" id="placeholder" hidden={!!result}>
               <svg className="empty-art" viewBox="0 0 260 150" fill="none">
-                <rect x="18" y="16" width="224" height="118" rx="12" fill="#f7f9fc" stroke="#e3e8f0" />
-                <path d="M40 108H222" stroke="#dbe3ee" strokeWidth="1.5" />
-                <path d="M40 40V108" stroke="#dbe3ee" strokeWidth="1.5" />
-                <path d="M40 88L70 74L100 82L130 56L160 64L190 40L222 30" stroke="#2b6ca8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                <rect x="18" y="16" width="224" height="118" rx="12" fill="#fafbfc" stroke="#e3e8f0" />
+                <path d="M40 108H222" stroke="#e8eaed" strokeWidth="1.5" />
+                <path d="M40 40V108" stroke="#e8eaed" strokeWidth="1.5" />
+                <path d="M40 88L70 74L100 82L130 56L160 64L190 40L222 30" stroke="#1a73e8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                 <path d="M40 88L70 74L100 82L130 56L160 64L190 40L222 30V108H40Z" fill="url(#ea)" />
-                <defs><linearGradient id="ea" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#3374bd" stopOpacity=".22" /><stop offset="1" stopColor="#3374bd" stopOpacity="0" /></linearGradient></defs>
-                <circle cx="70" cy="74" r="3.5" fill="#fff" stroke="#2b6ca8" strokeWidth="2" />
-                <circle cx="130" cy="56" r="3.5" fill="#fff" stroke="#2b6ca8" strokeWidth="2" />
-                <circle cx="190" cy="40" r="3.5" fill="#fff" stroke="#2b6ca8" strokeWidth="2" />
+                <defs><linearGradient id="ea" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#4285f4" stopOpacity=".22" /><stop offset="1" stopColor="#4285f4" stopOpacity="0" /></linearGradient></defs>
+                <circle cx="70" cy="74" r="3.5" fill="#fff" stroke="#1a73e8" strokeWidth="2" />
+                <circle cx="130" cy="56" r="3.5" fill="#fff" stroke="#1a73e8" strokeWidth="2" />
+                <circle cx="190" cy="40" r="3.5" fill="#fff" stroke="#1a73e8" strokeWidth="2" />
                 <rect x="150" y="16" width="92" height="42" rx="8" fill="#fff" stroke="#e3e8f0" />
                 <path d="M162 30H180M162 39H206" stroke="#cfd9e6" strokeWidth="3" strokeLinecap="round" />
               </svg>
@@ -597,7 +597,7 @@ export default function BacktestView() {
                 <div className="card">
                   <div className="card-head"><h2>组合净值</h2><div className="sub" id="curve-sub">
                     {result.report['开始'] + ' 至 ' + actEnd + ' · ' + result.values.length + ' 个点'}
-                    {gap > 3 ? <b style={{ color: '#b4553a' }}> ⚠ 数据只到 {actEnd}，比你选的结束日早 {gap} 天，这段行情未计入收益。点「刷新行情」更新后再跑。</b> : null}
+                    {gap > 3 ? <b style={{ color: '#c5221f' }}> ⚠ 数据只到 {actEnd}，比你选的结束日早 {gap} 天，这段行情未计入收益。点「刷新行情」更新后再跑。</b> : null}
                   </div></div>
                   <div id="curve" dangerouslySetInnerHTML={{ __html: curveHtml }} />
                 </div>
