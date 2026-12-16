@@ -233,10 +233,6 @@ export default function App() {
                 onClick={() => setView(k)}>{VIEW_NAMES[k]}</button>
             ))}
           </nav>
-          <div className="topbar-actions">
-            <button className="btn-top" id="openPalette" type="button" title="命令面板（Ctrl / ⌘ + K）" onClick={() => setOverlay('palette')}>⌘K 命令</button>
-            <button className="btn-top" id="openHelp" type="button" title="键盘快捷键（按 ? 键）" onClick={() => setOverlay('help')}>快捷键 ?</button>
-          </div>
           <div className="statusbar" role="status" aria-live="polite">
             <span className={'dot' + (status.kind ? ' ' + status.kind : '')} id="statusDot" aria-hidden="true" />
             <span id="statusText">{status.text}</span>
