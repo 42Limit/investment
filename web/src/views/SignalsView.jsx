@@ -84,6 +84,15 @@ export default function SignalsView() {
   const inv = cv && cv.inverted;
   const errs = sg.errors || [];
   const rg = regime;
+  const policy = p.policy, credit = p.credit, labor = p.labor, score = p.recession_score;
+  const policyCfg = {
+    height: 250, unit: '%', zeroLine: true, color: '#9334e6',
+    tipLabel: '实际政策利率', yFmt: (v) => fmtNum(v, 2) + '%'
+  };
+  const creditCfg = {
+    height: 250, unit: '%', color: '#d93025',
+    tipLabel: '高收益债 OAS', yFmt: (v) => fmtNum(v, 2) + '%'
+  };
 
   return (
     <section className="view" id="view-signals">
@@ -132,6 +141,76 @@ export default function SignalsView() {
           </div>
           <div className="v">{fr ? fr.rows.length : '—'}<small>条序列</small></div>
           <div className="s">基准日 <b>{fr ? fr.asof : '—'}</b></div>
+        </div>
+      </div>
+
+      {/* 综合衰退信号计分板 */}
+      <div className="panel" id="sgScorePanel">
+        <div className="panel-head">
+          <div><h2>衰退信号计分板</h2><div className="sub">四个成熟信号并列 · 亮灯数不是衰退概率</div></div>
+          <span className={'chip ' + (score && score.fired >= 2 ? 'warn' : 'ok')}>
+            {score ? score.fired + ' / ' + score.total + ' 亮灯 · ' + score.level : '—'}
+          </span>
+        </div>
+        <div className="panel-body">
+          {score ? (
+            <div className="bench-grid" style={{ gridTemplateColumns: 'repeat(4,1fr)', marginBottom: 0 }}>
+              {score.indicators.map((it) => (
+                <div className="bench-card" key={it.key} style={it.fired ? { borderLeftColor: 'var(--q-overheat)' } : { borderLeftColor: 'var(--q-recovery)' }}>
+                  <div className="k">
+                    <span>{it.name}</span>
+                    <span className={'chip ' + (it.fired ? 'warn' : 'ok')}>{it.fired ? '亮灯' : '未亮'}</span>
+                  </div>
+                  <div className="v">{it.value != null ? fmtNum(it.value, 2) : '—'}</div>
+                  <div className="d">{it.detail}</div>
+                </div>
+              ))}
+            </div>
+          ) : <div className="state"><h3>暂无信号</h3></div>}
+          <Notes items={(score && score.notes) || []} />
+        </div>
+      </div>
+
+      {/* 货币政策立场 */}
+      <div className="chart-stack">
+        <div className="panel">
+          <div className="panel-head">
+            <div><h2>货币政策立场</h2><div className="sub">实际政策利率 = 联邦基金 − 核心 PCE 同比 · 泰勒规则参照</div></div>
+            {policy && policy.stance_pp != null ? (
+              <span className={'chip ' + (policy.stance_pp < 0 ? 'accent' : 'warn')}>
+                较泰勒规则 {fmtSigned(policy.stance_pp, 2, ' pp')}（{policy.stance_pp < 0 ? '偏松' : '偏紧'}）
+              </span>
+            ) : null}
+          </div>
+          <div className="panel-body">
+            {policy ? (
+              <>
+                <div className="stat-row" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
+                  <div className="stat-cell"><div className="k">联邦基金利率</div><div className="v">{fmtNum(policy.fed_funds, 2)}%</div></div>
+                  <div className="stat-cell"><div className="k">核心 PCE 同比</div><div className="v">{fmtNum(policy.core_pce_yoy, 2)}%</div></div>
+                  <div className="stat-cell"><div className="k">实际政策利率</div><div className="v">{fmtNum(policy.real_policy_rate, 2)}%</div></div>
+                  <div className="stat-cell"><div className="k">泰勒规则建议</div><div className="v">{policy.taylor_rate != null ? fmtNum(policy.taylor_rate, 2) + '%' : '—'}</div></div>
+                </div>
+                <LineChart id="sgPolicy" points={policy.points} cfg={policyCfg} style={{ minHeight: 300 }} />
+                <Notes items={(policy && policy.notes) || []} />
+              </>
+            ) : <div className="state"><h3>暂无政策立场数据</h3></div>}
+          </div>
+        </div>
+
+        <div className="panel">
+          <div className="panel-head">
+            <div><h2>信用利差（高收益债 OAS）</h2><div className="sub">信用压力常先于股市反映衰退风险 · 压力线 = 全样本 90% 分位</div></div>
+            {credit ? <span className={'chip ' + (credit.stressed ? 'warn' : 'ok')}>{credit.stressed ? '压力区' : '正常'} · 压力线 {fmtNum(credit.stress_line, 2)}%</span> : null}
+          </div>
+          <div className="panel-body">
+            {credit ? (
+              <>
+                <LineChart id="sgCredit" points={credit.points} cfg={creditCfg} style={{ minHeight: 280 }} />
+                <Notes items={(credit && credit.notes) || []} />
+              </>
+            ) : <div className="state"><h3>暂无信用利差数据</h3></div>}
+          </div>
         </div>
       </div>
 

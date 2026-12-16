@@ -10,22 +10,24 @@ import IndexView from './views/IndexView.jsx';
 import DictView from './views/DictView.jsx';
 import BacktestView from './views/BacktestView.jsx';
 import PortfolioView from './views/PortfolioView.jsx';
+import ChinaView from './views/ChinaView.jsx';
 
 const VIEW_NAMES = {
   overview: '概览', series: '指标库', cycle: '周期定位', signals: '研究信号',
   allocation: '周期配置', cross: '宏观—资产', index: '指数对标', dict: '数据字典',
-  backtest: '组合回测', portfolio: '持仓'
+  backtest: '组合回测', portfolio: '持仓', china: '中国宏观'
 };
 const VIEW_KEYS = Object.keys(VIEW_NAMES);
 const VIEW_COMPONENTS = {
   overview: OverviewView, series: SeriesView, cycle: CycleView, signals: SignalsView,
   allocation: AllocationView, cross: CrossView, index: IndexView, dict: DictView,
-  backtest: BacktestView, portfolio: PortfolioView
+  backtest: BacktestView, portfolio: PortfolioView, china: ChinaView
 };
 
 function initialView() {
   if (typeof location !== 'undefined' && /^\/backtest(\/|$)/.test(location.pathname)) return 'backtest';
   if (typeof location !== 'undefined' && /^\/portfolio(\/|$)/.test(location.pathname)) return 'portfolio';
+  if (typeof location !== 'undefined' && /^\/china(\/|$)/.test(location.pathname)) return 'china';
   const h = (typeof location !== 'undefined' ? location.hash.replace('#', '') : '');
   return VIEW_NAMES[h] ? h : 'overview';
 }
@@ -86,7 +88,7 @@ function Palette({ acts, onClose }) {
 function HelpOverlay({ onClose }) {
   const rows = [
     ['打开命令面板', ['Ctrl / ⌘', '+', 'K']],
-    ['切换视图（按顺序）', ['1', '…', '9']],
+    ['切换视图（按顺序）', ['1', '…', '9', '0']],
     ['聚焦指标筛选框', ['/']],
     ['显示快捷键说明', ['?']],
     ['关闭弹层', ['Esc']],
@@ -168,6 +170,7 @@ export default function App() {
     list.push({ label: '导出当前指标 CSV', hint: '指标库', run: () => withView('series', () => { if (actions.current.exportCsv) actions.current.exportCsv(); }) });
     list.push({ label: '刷新当前指标数据', hint: '指标库', run: () => withView('series', () => { if (actions.current.refreshSeries) actions.current.refreshSeries(); }) });
     list.push({ label: '刷新指数行情', hint: '指数对标', run: () => withView('index', () => { if (actions.current.refreshIndex) actions.current.refreshIndex(); }) });
+    list.push({ label: '刷新中国宏观数据', hint: '中国宏观', run: () => withView('china', () => { if (actions.current.refreshChina) actions.current.refreshChina(); }) });
     list.push({ label: '运行回测', hint: '组合回测', run: () => withView('backtest', () => { if (actions.current.runBacktest) actions.current.runBacktest(); }) });
     list.push({ label: '下载回测净值 CSV', hint: '组合回测', run: () => withView('backtest', () => { if (actions.current.downloadBacktestCsv) actions.current.downloadBacktestCsv(); }) });
     list.push({ label: '记一笔快照', hint: '持仓', run: () => withView('portfolio', () => { if (actions.current.portfolioNewSnapshot) actions.current.portfolioNewSnapshot(); }) });
@@ -204,8 +207,9 @@ export default function App() {
         if (viewRef.current !== 'overview') { setView('overview'); setTimeout(focusSearch, 300); } else focusSearch();
         return;
       }
-      if (/^[1-9]$/.test(e.key)) {
-        const k = VIEW_KEYS[parseInt(e.key, 10) - 1];
+      if (/^[0-9]$/.test(e.key)) {
+        const idx = e.key === '0' ? 9 : parseInt(e.key, 10) - 1;
+        const k = VIEW_KEYS[idx];
         if (k) { e.preventDefault(); setView(k); toast('已切换到「' + VIEW_NAMES[k] + '」'); }
       }
     };
@@ -251,7 +255,7 @@ export default function App() {
           );
         })}
 
-        {view !== 'backtest' && view !== 'portfolio' && (
+        {view !== 'backtest' && view !== 'portfolio' && view !== 'china' && (
           <div className="foot">
             <b>宏观经济研究工作台</b> · 数据来源 FRED（Federal Reserve Bank of St. Louis）公开序列，属官方一手统计。
             所有派生指标（同比、环比、滚动分位、象限定位、相关系数）均由原始观测直接计算，不含插补、外推或估算。

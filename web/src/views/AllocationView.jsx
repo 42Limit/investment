@@ -124,6 +124,7 @@ export default function AllocationView() {
                   <th style={{ minWidth: 130 }}>资产</th>
                   <th className="num">样本季度</th>
                   <th className="num">年化收益</th>
+                  <th className="num" title="2000 次自助抽样的 95% 置信区间；区间跨 0 说明优势不显著">95% 区间</th>
                   <th className="num">相对现金</th>
                   <th className="num">年化波动</th>
                   <th className="num">最差季度</th>
@@ -138,13 +139,18 @@ export default function AllocationView() {
                     <td><span className="q-swatch" style={{ display: 'inline-block', marginRight: 8, background: AL_COLORS[r.asset] || '#4285f4' }} /><span className="tname">{r.asset}</span></td>
                     <td className="num">{r.n}</td>
                     <td className={'num ' + (r.annualized > 0 ? 'pos' : 'neg')}>{fmtSigned(r.annualized, 2, '%')}</td>
+                    <td className="num" style={{ fontSize: 11, color: 'var(--muted)' }}>
+                      {r.annualized_ci95 && r.annualized_ci95[0] != null
+                        ? '[' + fmtNum(r.annualized_ci95[0], 1) + ', ' + fmtNum(r.annualized_ci95[1], 1) + ']'
+                        : '—'}
+                    </td>
                     <td className={'num ' + (r.excess_annual > 0 ? 'pos' : 'neg')}>{fmtSigned(r.excess_annual, 2, '%')}</td>
                     <td className="num">{fmtNum(r.vol_annual, 2)}%</td>
                     <td className="num neg">{fmtNum(r.worst, 2)}%</td>
                     <td className="num">{fmtNum(r.win_rate, 1)}%</td>
                     <td className={'num ' + (r.sharpe > 0 ? 'pos' : r.sharpe < 0 ? 'neg' : 'flat')}>{fmtNum(r.sharpe, 2)}</td>
                   </tr>
-                )) : <tr><td colSpan={9} className="state">该象限样本不足。</td></tr>}
+                )) : <tr><td colSpan={10} className="state">该象限样本不足。</td></tr>}
               </tbody>
             </table>
           </div>

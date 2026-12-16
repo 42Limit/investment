@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '../lib.js';
+import { api, fmtNum } from '../lib.js';
 import { LineChart, Notes, ErrState } from '../components.jsx';
 import { useApp } from '../context.js';
 
@@ -143,6 +143,7 @@ export default function CrossView() {
                   <th style={{ minWidth: 80 }}>取值方式</th>
                   <th className="num" style={{ minWidth: 140 }}>长样本 · Shiller</th>
                   <th className="num" style={{ minWidth: 140 }}>近样本 · SP500</th>
+                  <th className="num" style={{ minWidth: 130 }} title="宏观领先权益的期数（月/季）；正数=宏观先动">最佳领先期</th>
                   <th style={{ minWidth: 96 }}>稳定性</th>
                   <th className="num" style={{ minWidth: 170 }}>近样本区间</th>
                 </tr>
@@ -157,11 +158,20 @@ export default function CrossView() {
                       <td><span className="chip">{x.transform === 'yoy' ? '同比' : '原值'}</span></td>
                       <td className="num"><CorrCell c={l} /></td>
                       <td className="num"><CorrCell c={r} /></td>
+                      <td className="num" style={{ fontSize: 11.5 }}>
+                        {(() => {
+                          const ll = (x.lead_lag || {}).recent || (x.lead_lag || {}).long;
+                          if (!ll || ll.best_lag == null) return '—';
+                          const k = ll.best_lag;
+                          return (k > 0 ? '领先 ' + k + ' 期' : k < 0 ? '滞后 ' + (0 - k) + ' 期' : '同期') +
+                            ' (' + (ll.best_r >= 0 ? '+' : '') + fmtNum(ll.best_r, 2) + ')';
+                        })()}
+                      </td>
                       <td><Stability l={l} r={r} /></td>
                       <td className="num" style={{ color: 'var(--muted)' }}>{r ? r.start + ' ~ ' + r.end : '—'}</td>
                     </tr>
                   );
-                }) : <tr><td colSpan={6} className="state">样本不足，无法计算。</td></tr>}
+                }) : <tr><td colSpan={7} className="state">样本不足，无法计算。</td></tr>}
               </tbody>
             </table>
           </div>

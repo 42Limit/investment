@@ -84,6 +84,18 @@ INDICATORS: dict[str, dict[str, str]] = {
     "T5YIE": {"group": "利率与货币", "name": "5 年盈亏平衡通胀率", "unit": "% 年化",
               "freq": "日度", "desc": "五年期通胀预期，比 10 年期对短期政策变化更敏感。"},
     # 房地产与市场
+    "PCEPILFE": {"group": "通胀", "name": "核心 PCE 物价指数", "unit": "指数（2017=100，季调）",
+                 "freq": "月度", "desc": "剔除食品与能源的个人消费支出物价指数，是美联储 2% 通胀目标正式盯住的口径。"},
+    "PCEPI": {"group": "通胀", "name": "PCE 物价指数", "unit": "指数（2017=100，季调）",
+              "freq": "月度", "desc": "个人消费支出物价总指数，美联储通胀目标所依据的整体口径。"},
+    "BAMLH0A0HYM2": {"group": "利率与货币", "name": "高收益债信用利差（OAS）", "unit": "% 年化",
+                     "freq": "日度", "desc": "ICE 美国高收益公司债相对同期限国债的期权调整利差；信用压力上升时走阔，常先于股市反映衰退风险。"},
+    "GDPPOT": {"group": "产出", "name": "潜在 GDP", "unit": "十亿美元（2017 年价，CBO 估算）",
+               "freq": "季度", "desc": "国会预算办公室对经济充分就业时可产出水平的估算，含预测期；产出缺口 = 实际 GDP / 潜在 GDP − 1。"},
+    "JTSJOL": {"group": "就业", "name": "职位空缺数", "unit": "千人（季调）",
+               "freq": "月度", "desc": "劳动力需求侧指标；与失业率配合可看贝弗里奇曲线，判断就业市场松紧。"},
+    "CES0500000003": {"group": "就业", "name": "平均时薪增速", "unit": "美元/小时（季调）",
+                      "freq": "月度", "desc": "私营部门非管理岗平均每小时工资，同比可观察工资—物价螺旋压力。"},
     "CSUSHPINSA": {"group": "房地产与市场", "name": "Case-Shiller 房价指数", "unit": "指数（Jan 2000=100，季调）",
               "freq": "月度", "desc": "美国主要城市独栋住宅价格指数。"},
     "DTWEXBGS": {"group": "房地产与市场", "name": "美元广义贸易加权汇率", "unit": "指数",
@@ -103,7 +115,7 @@ SOURCE_URL = "https://fred.stlouisfed.org/series/"
 RATE_SERIES = {
     "A191RL1Q225SBEA", "UNRATE", "FEDFUNDS", "DGS10", "DGS2", "T10Y2Y",
     "DGS3MO", "T10YIE", "T5YIE", "SAHMREALTIME", "U6RATE",
-    "DGS1", "DGS5", "DGS7", "DGS30",
+    "DGS1", "DGS5", "DGS7", "DGS30", "BAMLH0A0HYM2",
 }
 
 # 按频率换算「同比」需要回溯的期数。
@@ -266,65 +278,195 @@ def series_payload(series_id: str, *, start: str | None = None, end: str | None 
     }
 
 
-def cycle_snapshot() -> dict[str, Any]:
-    """用 GDP 增速与 CPI 同比把经济放到增长×通胀四象限里。
+# ---------------------------------------------------------------------------
+# 周期定位方法论（v2）：产出缺口 + 滚动阈值
+#
+# v1 用「实际 GDP 增速 vs 全样本中位数」「CPI 同比 vs 全样本中位数」划分象限。
+# 那有一个实质缺陷：潜在增速与通胀中枢会结构性漂移——美国 GDP 增速中位数
+# 从 1947–73 的 3.8% 降到 2008 年后的 2.5%，CPI 从 3.5% 降到 2.2%。用一条
+# 1947 年至今的固定中位数，会把低增长时代的复苏期一律误判成「放缓」。
+#
+# v2 改用宏观上正确的冷热变量：
+#   增长——产出缺口 = 实际 GDP / 潜在 GDP − 1（CBO GDPPOT）。
+#          缺口为正说明经济在潜在产出之上运行（真「热」），为负则有闲置产能。
+#          潜在 GDP 含 CBO 预测值，必须截到实际 GDP 的最后观测，防止拿预测当实际。
+#   通胀——核心 PCE 同比（美联储 2% 目标正式口径），与 CPI 同比并列展示。
+#   阈值——滚动窗口中位数（默认 20 年季度），让分界随结构漂移；同时给出
+#          固定 2% 通胀目标作为参照。
+# 若 GDPPOT 取数失败，回退到「GDP 同比 vs 滚动中位数」，并在输出里标明口径。
+# ---------------------------------------------------------------------------
 
-    这是描述性定位，不是预测，也不是投资建议。缺数据时明确说明。
+QUAD_MAP = {
+    (True, True): "过热",
+    (True, False): "复苏",
+    (False, True): "滞胀",
+    (False, False): "衰退压力",
+}
+TREND_QUARTERS = 80  # 滚动阈值窗口：80 季度 = 20 年
+
+
+def _output_gap() -> pd.Series | None:
+    """产出缺口（%）：实际 GDP 相对潜在 GDP 的偏离。截到实际数据末端。"""
+    try:
+        actual = fetch("GDPC1")
+        pot = fetch("GDPPOT")
+    except Exception:
+        return None
+    j = pd.concat([actual.rename("a"), pot.rename("p")], axis=1).dropna()
+    j = j.loc[:actual.index[-1]]          # 砍掉 CBO 的预测期
+    j = j[j["p"] > 0]
+    if len(j) < 20:
+        return None
+    return (j["a"] / j["p"] - 1) * 100
+
+
+def _gdp_yoy() -> pd.Series:
+    """实际 GDP 同比（%），比环比折年率平稳，适合判断中期增长方向。"""
+    g = fetch("GDPC1")
+    return (g.pct_change(4, fill_method=None) * 100).dropna()
+
+
+def _core_pce_yoy() -> pd.Series:
+    p = fetch("PCEPILFE")
+    return (p.pct_change(12, fill_method=None) * 100).dropna()
+
+
+def _rolling_median(s: pd.Series, window: int, minp: int) -> pd.Series:
+    """截止当前时点、最近 window 期的中位数；不引入未来信息。"""
+    return s.rolling(window, min_periods=minp).median()
+
+
+def gthr_at(gseries: pd.Series, ts) -> float:
+    w = gseries.loc[:ts]
+    return float(w.tail(TREND_QUARTERS).median()) if len(w) >= 20 else np.nan
+
+
+def cthr_at(cseries: pd.Series, ts) -> float:
+    w = cseries.loc[:ts]
+    return float(w.tail(TREND_QUARTERS * 3).median()) if len(w) >= 60 else np.nan
+
+
+def _cycle_basis() -> dict[str, Any]:
+    """统一算好冷热判定所需的序列、滚动阈值与最新象限。
+
+    cycle_snapshot / regime_returns / asset_by_quadrant 三处共用这一份，
+    避免各自算一套阈值导致口径不一致。
     """
-    g = fetch("A191RL1Q225SBEA")
-    c = fetch("CPIAUCSL")
-    c_yoy = c.pct_change(12, fill_method=None) * 100
-    g_latest = float(g.iloc[-1])
-    c_latest = float(c_yoy.dropna().iloc[-1])
-    g_med = float(g.median())
-    c_med = float(c_yoy.dropna().median())
+    gap = _output_gap()                       # 季度，%
+    gdp_yoy = _gdp_yoy()                      # 季度，%
+    core = _core_pce_yoy()                    # 月度，%
+    cpi = (fetch("CPIAUCSL").pct_change(12, fill_method=None) * 100).dropna()
 
-    growth = "扩张" if g_latest >= g_med else "放缓"
-    inflation = "通胀偏高" if c_latest >= c_med else "通胀偏低"
-    quad_map = {
-        ("扩张", "通胀偏高"): "过热",
-        ("扩张", "通胀偏低"): "复苏",
-        ("放缓", "通胀偏高"): "滞胀",
-        ("放缓", "通胀偏低"): "衰退压力",
-    }
-    quadrant = quad_map[(growth, inflation)]
+    if gap is not None and len(gap) >= TREND_QUARTERS // 2:
+        growth_basis = "产出缺口"
+        gseries = gap
+    else:
+        growth_basis = "GDP 同比（缺口不可用，回退）"
+        gseries = gdp_yoy
 
-    # 历史轨迹：每个季度一个点。GDP 索引是季度首月（2026-07-01 代表 Q3），
-    # 配该季度末月（2026-09）的 CPI 同比。绝不把季度值 ffill 成月度——
-    # 那会造出不存在的 317 个「月」，还会让 Q3 的数据在 8 月就出现在图上。
-    cpi_period = c_yoy.index.to_period("M")
-    trajectory = []
-    for ts, gval in g.items():
-        end_period = (ts + pd.DateOffset(months=2)).to_period("M")
-        hit = c_yoy[cpi_period == end_period]
+    # 滚动阈值；用扩展窗口的前段保证早期也有值，但不引入未来信息：
+    # 每个时点的阈值 = 截止该时点的最近 TREND_QUARTERS 期中位数。
+    g_latest = float(gseries.iloc[-1]); g_thr = gthr_at(gseries, gseries.index[-1])
+    c_latest = float(core.iloc[-1]);    c_thr = cthr_at(core, core.index[-1])
+    growth_hot = g_latest >= g_thr
+    inflation_hot = c_latest >= c_thr
+    quadrant = QUAD_MAP[(growth_hot, inflation_hot)]
+
+    # 按季度对齐的象限标签（Q-1 归属用）：增长缺口按季度末月，通胀取该季末月同比。
+    cpi_period = cpi.index.to_period("M")
+    core_period = core.index.to_period("M")
+    quad_by_q: dict[Any, str] = {}
+    for ts, gval in gseries.items():
+        end = (ts + pd.DateOffset(months=2)).to_period("M")
+        hit = core[core_period == end]
+        if hit.empty or not np.isfinite(hit.iloc[-1]):
+            hit = cpi[cpi_period == end]
         if hit.empty or not np.isfinite(hit.iloc[-1]):
             continue
-        label = f"{ts.year}Q{(ts.month - 1) // 3 + 1}"
-        trajectory.append([
-            str(end_period.to_timestamp().date()),
-            float(hit.iloc[-1]), float(gval), label,
-        ])
-
-    # 每个象限停留了多少个季度。
-    counts = {v: 0 for v in quad_map.values()}
-    for _, cval, gval, _ in trajectory:
-        gr = "扩张" if gval >= g_med else "放缓"
-        inf = "通胀偏高" if cval >= c_med else "通胀偏低"
-        counts[quad_map[(gr, inf)]] += 1
+        gt = gthr_at(gseries, ts)
+        ct = cthr_at(core, hit.index[-1])
+        if not (np.isfinite(gt) and np.isfinite(ct)):
+            continue
+        quad_by_q[ts.to_period("Q")] = QUAD_MAP[(bool(gval >= gt), bool(hit.iloc[-1] >= ct))]
 
     return {
+        "quadrant": quadrant,
+        "growth_hot": growth_hot,
+        "inflation_hot": inflation_hot,
+        "growth_basis": growth_basis,
+        "g_latest": g_latest, "g_threshold": g_thr,
+        "c_latest": c_latest, "c_threshold": c_thr,
+        "c_basis": "核心 PCE 同比",
+        "output_gap": gap,
+        "gdp_yoy": gdp_yoy,
+        "core": core, "cpi": cpi,
+        "quad_by_q": quad_by_q,
+    }
+
+
+def cycle_snapshot() -> dict[str, Any]:
+    """用产出缺口 × 核心通胀把经济放到四象限里（v2）。
+
+    这是描述性定位，不是预测，也不是投资建议。缺数据时明确说明。
+    保留 v1 的全部字段（gdp_growth / cpi_yoy / trajectory 等）供前端兼容，
+    但判定口径改为产出缺口与核心 PCE，阈值改为滚动窗口中位数。
+    """
+    b = _cycle_basis()
+    gap, gdp_yoy, core, cpi = b["output_gap"], b["gdp_yoy"], b["core"], b["cpi"]
+    gseries = gap if gap is not None else gdp_yoy
+    g_med, c_med = b["g_threshold"], b["c_threshold"]
+
+    growth = "扩张" if b["growth_hot"] else "放缓"
+    inflation = "通胀偏高" if b["inflation_hot"] else "通胀偏低"
+    quadrant = QUAD_MAP[(b["growth_hot"], b["inflation_hot"])]
+
+    # 轨迹：每季一点；横轴用核心 PCE 同比，辅以 CPI。绝不把季度 ffill 成月度。
+    cpi_period = cpi.index.to_period("M")
+    core_period = core.index.to_period("M")
+    trajectory = []
+    for ts, gval in gseries.items():
+        end_period = (ts + pd.DateOffset(months=2)).to_period("M")
+        hit = core[core_period == end_period]
+        src = "核心PCE"
+        if hit.empty or not np.isfinite(hit.iloc[-1]):
+            hit = cpi[cpi_period == end_period]
+            src = "CPI"
+        if hit.empty or not np.isfinite(hit.iloc[-1]):
+            continue
+        gt, ct = gthr_at(gseries, ts), cthr_at(core, hit.index[-1])
+        label = f"{ts.year}Q{(ts.month - 1) // 3 + 1}"
+        q = QUAD_MAP[(bool(gval >= gt), bool(hit.iloc[-1] >= ct))] if np.isfinite(gt) and np.isfinite(ct) else None
+        trajectory.append([
+            str(end_period.to_timestamp().date()),
+            float(hit.iloc[-1]), float(gval), label, src, q,
+        ])
+
+    counts = {v: 0 for v in QUAD_MAP.values()}
+    for _, _, _, _, _, q in trajectory:
+        if q in counts:
+            counts[q] += 1
+
+    g_actual = fetch("GDPC1")
+    return {
         "ok": True,
-        "date": str(g.index[-1].date()),
-        "gdp_growth": g_latest,
+        "date": str(gseries.index[-1].date()),
+        # 兼容旧字段：gdp_growth 现在放 GDP 同比（而非环比折年率），含义见 notes
+        "gdp_growth": float(gdp_yoy.iloc[-1]),
+        "gdp_growth_qoq": float(fetch("A191RL1Q225SBEA").iloc[-1]),
         "gdp_threshold": g_med,
-        "cpi_yoy": c_latest,
-        "cpi_yoy_date": str(c_yoy.dropna().index[-1].date()),
+        "output_gap": b["g_latest"] if b["growth_basis"] == "产出缺口" else None,
+        "core_pce_yoy": b["c_latest"],
+        "cpi_yoy": float(cpi.iloc[-1]),
+        "cpi_yoy_date": str(cpi.index[-1].date()),
         "cpi_threshold": c_med,
+        "inflation_basis": b["c_basis"],
+        "growth_basis": b["growth_basis"],
         "growth": growth,
         "inflation": inflation,
         "quadrant": quadrant,
-        "gdp_history": [[str(i.date()), float(v)] for i, v in g.items()],
-        "cpi_yoy_history": [[str(i.date()), float(v)] for i, v in c_yoy.dropna().items()],
+        "gdp_history": [[str(i.date()), float(v)] for i, v in gseries.items()],
+        "cpi_yoy_history": [[str(i.date()), float(v)] for i, v in cpi.items()],
+        "core_pce_history": [[str(i.date()), float(v)] for i, v in core.items()],
         "trajectory": trajectory,
         "trajectory_freq": "季度",
         "recent_window": 12,
@@ -332,13 +474,15 @@ def cycle_snapshot() -> dict[str, Any]:
         "quadrant_counts": counts,
         "trajectory_span": [trajectory[0][3], trajectory[-1][3]] if trajectory else None,
         "notes": [
-            "定位方法：实际 GDP 环比折年率与历史中位数比较判断增长方向；CPI 同比与历史中位数比较判断通胀水平。",
-            f"GDP 最新观测 {str(g.index[-1].date())}（季度），CPI 最新观测 {str(c_yoy.dropna().index[-1].date())}（月度），两者时点必然不同。",
-            "历史轨迹每个点代表一个季度：GDP 取该季度增速，CPI 取该季度末月的同比。季度数据不会被伪装成月度数据。",
-            "美国 GDP 初值通常在季度结束后约 1 个月发布；图上按季度标注，不代表该季度末当时已公布，因此本图不适合做实时择时。",
-            "中位数是本数据集全历史的中位数，不是经济学标准阈值；象限名称是描述性标签，不构成预测或投资建议。",
+            "v2 定位方法：增长看产出缺口（实际 GDP / CBO 潜在 GDP − 1），通胀看核心 PCE 同比——这是宏观上判断经济冷热的标准变量，不是增速自身的历史排位。",
+            f"阈值改为滚动 {TREND_QUARTERS} 季度中位数，随经济结构漂移；当前增长阈值 {g_med:.2f}%、通胀阈值 {c_med:.2f}%。全样本固定中位数会把低增长时代的复苏误判成放缓。",
+            "通胀另有美联储 2% 目标作为参照；历史中位数阈值是描述性分界，不是政策目标。",
+            "潜在 GDP 是 CBO 估算且含预测值，已截取到实际 GDP 末端，不用预测冒充实际。",
+            f"GDP 最新观测 {str(g_actual.index[-1].date())}（季度），通胀为月度，时点必然不同；GDP 初值滞后发布约 1 个月，本图不适合实时择时。",
+            "trajectory 每条为 [日期, 通胀同比, 增长口径值, 季度标签, 通胀来源, 象限]；象限名称是描述性标签，不构成预测或投资建议。",
         ],
     }
+
 
 
 def overview() -> dict[str, Any]:
@@ -386,6 +530,8 @@ def overview() -> dict[str, Any]:
 COMPARE_SPEC = [
     ("CPIAUCSL", "CPI 同比", "yoy"),
     ("CPILFESL", "核心 CPI 同比", "yoy"),
+    ("PCEPILFE", "核心 PCE 同比", "yoy"),
+    ("BAMLH0A0HYM2", "高收益债信用利差", "raw"),
     ("A191RL1Q225SBEA", "实际 GDP 增速", "raw"),
     ("UNRATE", "失业率", "raw"),
     ("FEDFUNDS", "联邦基金利率", "raw"),
@@ -551,7 +697,7 @@ def macro_asset_compare() -> dict[str, Any]:
         unit = "季度" if quarterly else "月度"
         row: dict[str, Any] = {
             "id": sid, "macro": label, "transform": transform,
-            "unit": unit, "corr": {}, "rolling": {},
+            "unit": unit, "corr": {}, "rolling": {}, "lead_lag": {},
         }
 
         for key, bench in benches.items():
@@ -576,6 +722,28 @@ def macro_asset_compare() -> dict[str, Any]:
                 [str(i.date()), float(v)] for i, v in roll.dropna().items()
             ]
 
+            # 领先滞后结构：k>0 表示宏观指标领先权益 k 期（用 macro[t-k] 对 eq[t]）。
+            # 宏观研究里最有价值的往往是领先关系，同期相关看不到。
+            max_lag = 12 if not quarterly else 6
+            lags = []
+            for k in range(-max_lag, max_lag + 1):
+                if k == 0:
+                    r = corr
+                else:
+                    r = float(joined["macro"].shift(k).corr(joined["eq"]))
+                lags.append([k, r if np.isfinite(r) else None])
+            valid = [(k, r) for k, r in lags if r is not None]
+            best = max(valid, key=lambda x: abs(x[1])) if valid else None
+            row["lead_lag"][key] = {
+                "lags": lags,
+                "best_lag": best[0] if best else None,
+                "best_r": best[1] if best else None,
+                "interpretation": (
+                    "宏观领先权益" if best and best[0] > 0 else
+                    ("宏观滞后于权益" if best and best[0] < 0 else "同期最强")
+                ) if best else None,
+            }
+
         if not any(v for v in row["corr"].values()):
             failed.append({"id": sid, "error": "两个基准下样本都不足"})
             continue
@@ -599,7 +767,8 @@ def macro_asset_compare() -> dict[str, Any]:
             "相关性 = 权益月/季度收益与宏观指标同期取值的 Pearson 相关系数；滚动窗口为 5 年。",
             "水平型序列（物价、货币、油价、美元、房价）先取同比以避免共同趋势造成的伪相关；比率型序列（利率、失业率、增速、利差）用原值。",
             "若两个基准的系数符号相反或量级差异很大，说明结论对样本期高度敏感，不应据此下判断。",
-            "同期相关不含领先滞后结构，不等于因果，也不能据此预测资产回报。",
+            "lead_lag 给出 k=−12…+12 期相关系数：k>0 表示宏观指标领先权益 k 期（用 macro[t−k] 对 eq[t]）；best_lag 是绝对值最大的那个 lag。领先相关不等于因果，也不能直接当作交易信号。",
+            "同期相关与领先相关都不等于因果；宏观与资产常共同受第三因素（政策、流动性）驱动。",
         ],
     }
 
@@ -718,13 +887,16 @@ def signals() -> dict[str, Any]:
     # ---- 数据新鲜度 --------------------------------------------------------
     rows = []
     all_dates = []
+    FORECAST_SERIES = {"GDPPOT"}  # CBO 潜在 GDP 含预测期，不能当"最新实际观测"基准
     for sid, info in INDICATORS.items():
         try:
             s = fetch(sid)
             d = s.index[-1]
-            all_dates.append(d)
+            if sid not in FORECAST_SERIES:
+                all_dates.append(d)
             rows.append({"id": sid, "name": info["name"], "group": info["group"],
-                         "freq": info["freq"], "date": str(d.date())})
+                         "freq": info["freq"], "date": str(d.date()),
+                         "forecast_tail": sid in FORECAST_SERIES})
         except Exception as exc:
             rows.append({"id": sid, "name": info["name"], "group": info["group"],
                          "freq": info["freq"], "date": None,
@@ -754,12 +926,167 @@ def signals() -> dict[str, Any]:
             "notes": [
                 "滞后天数从观测期结束日算到本表最新观测日：FRED 月度/季度序列以月初标记，已换算到月末/季末，避免高估约一个月。",
                 "不同频率的正常发布节奏不同：日度 >10 天、月度 >25 天、季度 >60 天视为滞后。",
+                "潜在 GDP（GDPPOT）含 CBO 预测到 2036 年，已从「最新实际观测」基准中排除，否则会把所有序列误判为滞后十年；该条本身也不参与滞后比较。",
                 "滞后不等于数据错误，但跨指标比较时应确认时点是否对齐。",
             ],
         }
 
+    # ---- 货币政策立场：实际政策利率 + 泰勒规则 ------------------------------
+    if need("FEDFUNDS", "PCEPILFE", "GDPC1", "GDPPOT"):
+        try:
+            ff = monthly("FEDFUNDS")                       # 名义政策利率，%
+            inf = (fetch("PCEPILFE").pct_change(12, fill_method=None) * 100).dropna()  # 核心 PCE 同比
+            gap = _output_gap()                            # 产出缺口，%
+            j = pd.concat([ff.rename("ff"), inf.rename("inf")], axis=1).dropna()
+            real_policy = j["ff"] - j["inf"]               # 实际政策利率（用当期核心通胀）
+            j = j.loc[j.index >= j.index[-1] - pd.DateOffset(years=15)]
+            rp = real_policy.reindex(j.index)
+
+            # 泰勒规则（1993 经典式）：i* = r* + π + 0.5(π−π*) + 0.5·产出缺口
+            # r*=2%、π*=2% 为常用中性假设；产出缺口是季度，前推到月末对齐。
+            r_star, pi_star = 2.0, 2.0
+            gap_m = gap.resample("ME").last().reindex(j.index.union(gap.resample("ME").last().index)).ffill() if gap is not None else None
+            taylor = None
+            stance = None
+            if gap_m is not None:
+                g_aligned = gap_m.reindex(j.index)
+                taylor = r_star + j["inf"] + 0.5 * (j["inf"] - pi_star) + 0.5 * g_aligned
+                taylor = taylor.dropna()
+                if len(taylor):
+                    stance = float(j["ff"].reindex(taylor.index).iloc[-1] - taylor.iloc[-1])
+            out["parts"]["policy"] = {
+                "date": str(j.index[-1].date()),
+                "fed_funds": float(j["ff"].iloc[-1]),
+                "core_pce_yoy": float(j["inf"].iloc[-1]),
+                "real_policy_rate": float(rp.dropna().iloc[-1]),
+                "neutral_assumption": {"r_star": r_star, "pi_star": pi_star},
+                "taylor_rate": float(taylor.iloc[-1]) if taylor is not None and len(taylor) else None,
+                "stance_pp": stance,
+                "points": [[str(i.date()), float(v)] for i, v in rp.dropna().items()],
+                "notes": [
+                    "实际政策利率 = 联邦基金利率 − 核心 PCE 同比；衡量货币政策实际松紧，比单看名义利率更有意义。",
+                    "用当期通胀而非预期通胀，属事后口径；通胀回落时实际利率会机械上升，解读需注意。",
+                    "泰勒规则：i* = r* + π + 0.5(π−2%) + 0.5×产出缺口，取 r*=2%、π*=2% 为中性假设。",
+                    "stance_pp = 联邦基金利率 − 泰勒建议值；正数表示政策比规则建议更紧，负数更松。规则只是参照，不是 prescribe。",
+                ],
+            }
+        except Exception as exc:
+            errors.append(f"政策立场：{type(exc).__name__}: {exc}")
+
+    # ---- 信用利差（高收益债 OAS）-------------------------------------------
+    if need("BAMLH0A0HYM2"):
+        try:
+            oas = monthly("BAMLH0A0HYM2")
+            j = oas.loc[oas.index >= oas.index[-1] - pd.DateOffset(years=15)]
+            val = float(oas.iloc[-1])
+            hist = float(oas.median())
+            hi = float(oas.quantile(0.90))
+            eps = _episodes(oas >= hi)
+            out["parts"]["credit"] = {
+                "value": val, "date": str(oas.index[-1].date()),
+                "median": hist, "stress_line": hi,
+                "stressed": bool(val >= hi),
+                "points": [[str(i.date()), float(v)] for i, v in j.items()],
+                "episodes": eps[-6:],
+                "notes": [
+                    "ICE 美国高收益债期权调整利差（OAS），相对同期限国债的额外补偿；信用压力上升时走阔。",
+                    "压力线取全样本 90% 分位；越过压力线说明高收益债市场要求显著更高的风险补偿。",
+                    "信用利差常先于股市反映衰退风险，但也会因流动性冲击短期跳升，不等同于违约潮。",
+                ],
+            }
+        except Exception as exc:
+            errors.append(f"信用利差：{type(exc).__name__}: {exc}")
+
+    # ---- 就业市场松紧：职位空缺 / 失业率（贝弗里奇视角）--------------------
+    if need("JTSJOL", "UNRATE"):
+        try:
+            jv = monthly("JTSJOL")
+            ur = monthly("UNRATE")
+            j = pd.concat([jv.rename("j"), ur.rename("u")], axis=1).dropna()
+            ratio = j["j"] / j["u"]                     # 每 1% 失业对应的空缺数
+            out["parts"]["labor"] = {
+                "date": str(j.index[-1].date()),
+                "openings": float(j["j"].iloc[-1]),
+                "unrate": float(j["u"].iloc[-1]),
+                "openings_per_unemployed_pct": float(ratio.iloc[-1]),
+                "points": [[str(i.date()), float(v)] for i, v in ratio.loc[ratio.index >= ratio.index[-1] - pd.DateOffset(years=15)].items()],
+                "notes": [
+                    "贝弗里奇曲线视角：职位空缺 / 失业率衡量每单位失业对应的岗位需求；越高说明就业市场越紧。",
+                    "空缺数与失业率口径不同（存量 vs 比率），比值仅作趋势参照，不是严格的经济学比率。",
+                    "空缺回落而失业率未升，可能意味着匹配效率下降，而非劳动力市场走弱；需结合时薪增速判断。",
+                ],
+            }
+        except Exception as exc:
+            errors.append(f"就业松紧：{type(exc).__name__}: {exc}")
+
+    # ---- 综合衰退信号计分板 ------------------------------------------------
+    try:
+        indicators = []
+        # 1) Sahm 触发
+        sahm_part = out["parts"].get("sahm")
+        if sahm_part:
+            indicators.append({"key": "sahm", "name": "Sahm 规则", "fired": bool(sahm_part["triggered"]),
+                               "value": sahm_part["value"], "threshold": sahm_part["threshold"],
+                               "detail": "失业率三个月均值较 12 个月低点上升 ≥0.50pp"})
+        # 2) 收益率曲线倒挂
+        curve_part = out["parts"].get("curve")
+        if curve_part:
+            indicators.append({"key": "curve", "name": "期限利差倒挂", "fired": bool(curve_part["inverted"]),
+                               "value": curve_part["spread_10y3m"], "threshold": 0,
+                               "detail": "10Y−3M 利差为负（历史上多次先于衰退）"})
+        # 3) 信用利差压力
+        credit_part = out["parts"].get("credit")
+        if credit_part:
+            indicators.append({"key": "credit", "name": "信用利差压力", "fired": bool(credit_part["stressed"]),
+                               "value": credit_part["value"], "threshold": credit_part["stress_line"],
+                               "detail": "高收益债 OAS 越过历史 90% 分位"})
+        # 4) 产出缺口转负
+        b = _cycle_basis()
+        indicators.append({"key": "output_gap", "name": "产出缺口为负", "fired": bool(b["g_latest"] < 0),
+                           "value": b["g_latest"], "threshold": 0,
+                           "detail": "实际 GDP 低于潜在产出，存在闲置产能"})
+        fired = sum(1 for x in indicators if x["fired"])
+        n = len(indicators)
+        level = "高" if fired >= 3 else ("中" if fired == 2 else ("低" if fired == 1 else "无"))
+        out["parts"]["recession_score"] = {
+            "fired": fired, "total": n, "level": level,
+            "indicators": indicators,
+            "notes": [
+                "计分板把四个成熟信号并列展示，每个信号独立判断，合计只表示「同时亮灯的个数」，不是衰退概率。",
+                "历史经验中单一信号常有假阳性（如 2019 年曲线倒挂后未立即衰退），多信号共振才更值得关注。",
+                "各信号发布频率不同、时点不同；这是描述性汇总，不构成预测或投资建议。",
+            ],
+        }
+    except Exception as exc:
+        errors.append(f"衰退计分板：{type(exc).__name__}: {exc}")
+
     out["errors"] = errors
     return out
+
+
+def _bootstrap_ci(vals: pd.Series, fn, n_boot: int = 2000, seed: int = 7):
+    """对季度收益序列做有放回自助抽样，给统计量的 95% 置信区间。"""
+    a = np.asarray(vals, dtype=float)
+    if len(a) < 8:
+        return (None, None)
+    rng = np.random.default_rng(seed)
+    out = []
+    for _ in range(n_boot):
+        sample = rng.choice(a, size=len(a), replace=True)
+        try:
+            out.append(fn(sample))
+        except Exception:
+            pass
+    if not out:
+        return (None, None)
+    return (float(np.percentile(out, 2.5)), float(np.percentile(out, 97.5)))
+
+
+def _annualized(v):
+    v = np.asarray(v, dtype=float)
+    if len(v) == 0 or np.any(v <= -1):
+        return float('nan')
+    return (float(np.prod(1 + v)) ** (4 / len(v)) - 1) * 100
 
 
 def regime_returns() -> dict[str, Any]:
@@ -787,22 +1114,10 @@ def regime_returns() -> dict[str, Any]:
     counts = mret.resample("QE").count()
     qret = qret[counts.reindex(qret.index) == 3]
 
-    g = fetch("A191RL1Q225SBEA")
-    c_yoy = (fetch("CPIAUCSL").pct_change(12, fill_method=None) * 100).dropna()
-    g_med, c_med = float(g.median()), float(c_yoy.median())
-    cpi_period = c_yoy.index.to_period("M")
-
-    quad_by_q: dict[Any, str] = {}
-    quad_map = {
-        (True, True): "过热", (True, False): "复苏",
-        (False, True): "滞胀", (False, False): "衰退压力",
-    }
-    for ts, gv in g.items():
-        end = (ts + pd.DateOffset(months=2)).to_period("M")
-        hit = c_yoy[cpi_period == end]
-        if hit.empty:
-            continue
-        quad_by_q[ts.to_period("Q")] = quad_map[(bool(gv >= g_med), bool(hit.iloc[-1] >= c_med))]
+    # 与周期定位共用同一套 v2 象限标签（产出缺口 + 滚动阈值），
+    # 避免三处各自用全样本中位数造成口径漂移。
+    basis = _cycle_basis()
+    quad_by_q = basis["quad_by_q"]
 
     rows = []
     for name in ("复苏", "过热", "滞胀", "衰退压力"):
@@ -814,10 +1129,12 @@ def regime_returns() -> dict[str, Any]:
         if len(picks) < 8:
             continue
         s = pd.Series(picks)
-        annual = (float((1 + s).prod()) ** (4 / len(s)) - 1) * 100
+        annual = _annualized(s.values)
+        lo, hi = _bootstrap_ci(s, _annualized)
         rows.append({
             "quadrant": name, "n": len(picks),
             "annualized": annual,
+            "annualized_ci95": [lo, hi],
             "avg_quarter": float(s.mean()) * 100,
             "vol": float(s.std(ddof=1)) * 100,
             "win_rate": float((s > 0).mean()) * 100,
@@ -831,7 +1148,8 @@ def regime_returns() -> dict[str, Any]:
         "rows": rows,
         "notes": [
             "收益按滞后一期象限归类（Q-1 象限 → Q 收益），比用当季象限更保守；但 Q-1 的 GDP 通常在 Q 季第二个月才发布，Q 季初约一个月内该信息尚不可得，因此这不是严格可实时执行的策略回测。",
-            "年化收益由该象限内季度收益几何平均换算，波动为季度收益标准差未年化，胜率为正收益季度占比。",
+            "象限判定 v2：产出缺口（实际/潜在 GDP−1）判断冷热、核心 PCE 同比判断通胀，阈值为滚动 20 年中位数，随经济结构漂移。",
+            "年化收益由该象限内季度收益几何平均换算；annualized_ci95 是对季度收益做 2000 次有放回自助抽样得到的年化收益 95% 置信区间——区间越宽说明样本越不可靠。",
             "各象限样本量不等且跨越不同年代，不能把差异直接归因于宏观环境；未计交易成本与税费。",
             "这是历史归因描述，不是可交易策略，也不构成投资建议。",
         ],
@@ -873,23 +1191,9 @@ def asset_by_quadrant() -> dict[str, Any]:
     except Exception as exc:
         return {"ok": False, "error": f"周期定位失败：{type(exc).__name__}: {exc}"}
 
-    g = fetch("A191RL1Q225SBEA")
-    c_yoy = (fetch("CPIAUCSL").pct_change(12, fill_method=None) * 100).dropna()
-    g_med, c_med = float(g.median()), float(c_yoy.median())
-    cpi_period = c_yoy.index.to_period("M")
-    quad_map = {
-        (True, True): "过热", (True, False): "复苏",
-        (False, True): "滞胀", (False, False): "衰退压力",
-    }
-    quad_by_q: dict[Any, str] = {}
-    for ts, gv in g.items():
-        end = (ts + pd.DateOffset(months=2)).to_period("M")
-        hit = c_yoy[cpi_period == end]
-        if hit.empty:
-            continue
-        quad_by_q[ts.to_period("Q")] = quad_map[
-            (bool(gv >= g_med), bool(hit.iloc[-1] >= c_med))
-        ]
+    # 共用 v2 象限标签（产出缺口 + 核心 PCE + 滚动阈值）
+    basis = _cycle_basis()
+    quad_by_q = basis["quad_by_q"]
 
     order = ("复苏", "过热", "滞胀", "衰退压力")
     matrix: dict[str, list[dict[str, Any]]] = {q: [] for q in order}
@@ -909,7 +1213,8 @@ def asset_by_quadrant() -> dict[str, Any]:
         cvals = pd.Series([x["ret"] for x in items if x["asset"] == "现金"])
         if len(vals) < 8:
             return None
-        annual = (float((1 + vals).prod()) ** (4 / len(vals)) - 1) * 100
+        annual = _annualized(vals.values)
+        lo, hi = _bootstrap_ci(vals, _annualized)
         vol = float(vals.std(ddof=1)) * np.sqrt(4) * 100
         # 无风险利率用同期现金收益，而不是 0。否则现金自己波动极小、
         # 夏普会被算到 3 以上，看起来比股票还"优"，那是口径造成的假象。
@@ -920,6 +1225,7 @@ def asset_by_quadrant() -> dict[str, Any]:
         return {
             "asset": asset, "n": int(len(vals)),
             "annualized": annual,
+            "annualized_ci95": [lo, hi],
             "avg_quarter": float(vals.mean()) * 100,
             "vol_annual": vol,
             "win_rate": float((vals > 0).mean()) * 100,
@@ -953,7 +1259,8 @@ def asset_by_quadrant() -> dict[str, Any]:
         "notes": [
             "本表回答的是：在当前象限里，四类资产历史上哪个表现更好。它不预测未来，也不构成投资建议。",
             "每季收益按滞后一期象限归类（Q-1 → Q），比同期归因保守；但 Q-1 的 GDP 在 Q 季第二个月才发布，Q 季初约一个月内信息尚不可得，因此本表是历史统计归因，不是可实时执行的策略。",
-            "年化由该象限季度收益几何平均换算，波动为季度收益标准差按 √4 年化；超额收益与夏普均以同期现金为无风险基准，现金自身夏普为 0。",
+            "象限判定 v2：产出缺口判断冷热、核心 PCE 同比判断通胀，阈值为滚动 20 年中位数（非全样本固定值）。",
+            "年化由该象限季度收益几何平均换算；annualized_ci95 为 2000 次自助抽样的 95% 置信区间，区间跨 0 说明该优势在统计上不可靠。波动按 √4 年化；超额与夏普以同期现金为无风险基准。",
             "classic 数据到 2023-08，象限定位到最新观测；历史归因区间与当前时点并不重合。",
             "各象限样本跨越不同年代、样本量不等，且有幸存者与数据源偏差；不要把历史排序当成未来规律。",
             "四类资产都是总回报口径，但股票/黄金/国债/现金的风险来源完全不同，波动与回撤不可直接等同看待。",

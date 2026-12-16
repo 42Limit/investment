@@ -180,6 +180,20 @@ def macro_compare() -> dict[str, Any]:
     return data
 
 
+@app.get("/macro/china")
+def macro_china(force: bool = False) -> dict[str, Any]:
+    """中国宏观序列：国债收益率 / 汇率 / PMI。走独立缓存，取数失败按条降级。"""
+    key = "macro:china"
+    if not force:
+        hit = cache.get(key)
+        if hit:
+            return hit
+    import china_data as cd
+    data = cd.china_payload(refresh=force)
+    cache.set(key, data, settings.cache_ttl_macro)
+    return data
+
+
 @app.get("/macro/series")
 def macro_series(id: str = Query(..., min_length=1), start: str | None = None,
                  end: str | None = None) -> dict[str, Any]:

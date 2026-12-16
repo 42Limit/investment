@@ -94,6 +94,7 @@ ROUTES: dict[str, tuple[str, str]] = {
     "macro:signals": ("GET", "data"),
     "macro:compare": ("GET", "data"),
     "macro:series": ("GET", "data"),
+    "macro:china": ("GET", "data"),
     "index:catalog": ("GET", "data"),
     "index:compare": ("GET", "data"),
     # compute-service
@@ -235,6 +236,13 @@ async def backtest_page():
 
 @app.get("/portfolio")
 async def portfolio_page():
+    react_index = WEB_DIST / "index.html"
+    p = react_index if react_index.exists() else ROOT_DIR / "index.html"
+    return FileResponse(p, headers=NO_STORE) if p.exists() else JSONResponse({"ok": False, "error": "前端文件缺失"}, 404)
+
+
+@app.get("/china")
+async def china_page():
     react_index = WEB_DIST / "index.html"
     p = react_index if react_index.exists() else ROOT_DIR / "index.html"
     return FileResponse(p, headers=NO_STORE) if p.exists() else JSONResponse({"ok": False, "error": "前端文件缺失"}, 404)
