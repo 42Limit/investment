@@ -180,6 +180,19 @@ def macro_compare() -> dict[str, Any]:
     return data
 
 
+@app.get("/gold/factors")
+def gold_factors() -> dict[str, Any]:
+    """黄金驱动因子：上海金 × 宏观因子的实证关系。"""
+    key = "gold:factors"
+    hit = cache.get(key)
+    if hit:
+        return hit
+    import gold_data as gd
+    data = gd.gold_factor_payload()
+    cache.set(key, data, settings.cache_ttl_macro)
+    return data
+
+
 @app.get("/macro/china")
 def macro_china(force: bool = False) -> dict[str, Any]:
     """中国宏观序列：国债收益率 / 汇率 / PMI。走独立缓存，取数失败按条降级。"""

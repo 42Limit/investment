@@ -20,7 +20,7 @@ RUN pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple \
     -r /app/requirements.txt
 
 # 计算内核与静态前端
-COPY permanent_portfolio.py macro_data.py index_data.py long_history.py china_data.py /app/
+COPY permanent_portfolio.py macro_data.py index_data.py long_history.py china_data.py gold_data.py /app/
 COPY webui_server.py /app/
 COPY classic_prices_four_1926.csv classic_prices_three_1871.csv shiller_ie_data.csv /app/
 COPY macro_ui.html backtest_ui.html index.html /app/

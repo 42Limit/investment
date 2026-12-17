@@ -11,23 +11,25 @@ import DictView from './views/DictView.jsx';
 import BacktestView from './views/BacktestView.jsx';
 import PortfolioView from './views/PortfolioView.jsx';
 import ChinaView from './views/ChinaView.jsx';
+import FactorView from './views/FactorView.jsx';
 
 const VIEW_NAMES = {
   overview: '概览', series: '指标库', cycle: '周期定位', signals: '研究信号',
   allocation: '周期配置', cross: '宏观—资产', index: '指数对标', dict: '数据字典',
-  backtest: '组合回测', portfolio: '持仓', china: '中国宏观'
+  backtest: '组合回测', portfolio: '持仓', china: '中国宏观', factor: '黄金因子'
 };
 const VIEW_KEYS = Object.keys(VIEW_NAMES);
 const VIEW_COMPONENTS = {
   overview: OverviewView, series: SeriesView, cycle: CycleView, signals: SignalsView,
   allocation: AllocationView, cross: CrossView, index: IndexView, dict: DictView,
-  backtest: BacktestView, portfolio: PortfolioView, china: ChinaView
+  backtest: BacktestView, portfolio: PortfolioView, china: ChinaView, factor: FactorView
 };
 
 function initialView() {
   if (typeof location !== 'undefined' && /^\/backtest(\/|$)/.test(location.pathname)) return 'backtest';
   if (typeof location !== 'undefined' && /^\/portfolio(\/|$)/.test(location.pathname)) return 'portfolio';
   if (typeof location !== 'undefined' && /^\/china(\/|$)/.test(location.pathname)) return 'china';
+  if (typeof location !== 'undefined' && /^\/factor(\/|$)/.test(location.pathname)) return 'factor';
   const h = (typeof location !== 'undefined' ? location.hash.replace('#', '') : '');
   return VIEW_NAMES[h] ? h : 'overview';
 }
@@ -171,6 +173,7 @@ export default function App() {
     list.push({ label: '刷新当前指标数据', hint: '指标库', run: () => withView('series', () => { if (actions.current.refreshSeries) actions.current.refreshSeries(); }) });
     list.push({ label: '刷新指数行情', hint: '指数对标', run: () => withView('index', () => { if (actions.current.refreshIndex) actions.current.refreshIndex(); }) });
     list.push({ label: '刷新中国宏观数据', hint: '中国宏观', run: () => withView('china', () => { if (actions.current.refreshChina) actions.current.refreshChina(); }) });
+    list.push({ label: '查看黄金驱动因子', hint: '黄金因子', run: () => setView('factor') });
     list.push({ label: '运行回测', hint: '组合回测', run: () => withView('backtest', () => { if (actions.current.runBacktest) actions.current.runBacktest(); }) });
     list.push({ label: '下载回测净值 CSV', hint: '组合回测', run: () => withView('backtest', () => { if (actions.current.downloadBacktestCsv) actions.current.downloadBacktestCsv(); }) });
     list.push({ label: '记一笔快照', hint: '持仓', run: () => withView('portfolio', () => { if (actions.current.portfolioNewSnapshot) actions.current.portfolioNewSnapshot(); }) });
@@ -255,7 +258,7 @@ export default function App() {
           );
         })}
 
-        {view !== 'backtest' && view !== 'portfolio' && view !== 'china' && (
+        {view !== 'backtest' && view !== 'portfolio' && view !== 'china' && view !== 'factor' && (
           <div className="foot">
             <b>宏观经济研究工作台</b> · 数据来源 FRED（Federal Reserve Bank of St. Louis）公开序列，属官方一手统计。
             所有派生指标（同比、环比、滚动分位、象限定位、相关系数）均由原始观测直接计算，不含插补、外推或估算。
