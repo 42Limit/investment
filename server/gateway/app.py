@@ -54,6 +54,10 @@ def _authorized(request: Request) -> bool:
         or path in ("/api/meta", "/api/health")
     ):
         return True
+    # 回测只是提交计算并轮询结果，不修改任何服务器状态，属只读计算，公开。
+    # 真正会改变状态的写操作（刷新数据、清缓存）才要求 API Key。
+    if path == "/api/backtest":
+        return True
     # 写操作要 API Key
     key = request.headers.get("X-API-Key") or request.query_params.get("api_key")
     return bool(key and key == settings.api_key)

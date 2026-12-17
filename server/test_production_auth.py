@@ -113,7 +113,15 @@ def main() -> int:
             code, body = http_status(p)
             check(f"API {p} 未被鉴权拦截", code != 401, f"HTTP {code} {body[:100]}")
 
-        print("\n[3] 写操作无密钥必须 401，带密钥才放行")
+        print("\n[2b] 回测是只读计算，生产模式必须公开（不能 401）")
+        # /api/backtest 走网关特殊分支，不在 ROUTES 里，必须单独测。
+        # 它只是提交计算并轮询结果，不修改服务器状态，因此不该要求 API Key。
+        code, body = http_status("/api/backtest", method="POST",
+                                 headers={"Content-Type": "application/json"},
+                                 )
+        check("POST /api/backtest 未被鉴权拦截", code != 401, f"HTTP {code} {body[:120]}")
+
+        print("\n[3] 真写操作无密钥必须 401，带密钥才放行")
         code, body = http_status("/api/macro/refresh", method="POST")
         check("POST 无密钥拒绝", code == 401, f"HTTP {code}")
         code, body = http_status(
@@ -122,6 +130,8 @@ def main() -> int:
         )
         # 后端未启动会 502，但只要不是 401 就说明密钥被接受
         check("POST 带密钥通过鉴权", code != 401, f"HTTP {code} {body[:120]}")
+        code, body = http_status("/api/cache/clear", method="POST")
+        check("POST /api/cache/clear 无密钥拒绝", code == 401, f"HTTP {code}")
 
         print("\n[4] 未知路径不应被当成需要密钥的写操作")
         # 现有设计：不在公开前缀内的 GET 会要求 key，所以 401 是预期行为；
