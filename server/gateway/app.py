@@ -35,7 +35,7 @@ if settings.environment == "production":
 # ---- 鉴权：API Key（生产改用 JWT / OAuth2 也可在此替换） -------------------
 # 研究台的所有接口对登录用户只读，前端不带 API Key，
 # 因此 GET 类接口公开；写操作（回测提交、缓存清除）才要求鉴权。
-PUBLIC_PATHS = {"/", "/health", "/index.html", "/macro_ui.html", "/backtest", "/portfolio"}
+PUBLIC_PATHS = {"/", "/health", "/index.html", "/macro_ui.html", "/backtest", "/portfolio", "/china", "/factor"}
 
 
 def _authorized(request: Request) -> bool:
@@ -49,7 +49,7 @@ def _authorized(request: Request) -> bool:
         return True
     # 读取类接口公开（宏观、指数、任务查询、元数据）
     if request.method == "GET" and (
-        path.startswith("/api/macro/") or path.startswith("/api/index/")
+        path.startswith("/api/macro/") or path.startswith("/api/index/") or path.startswith("/api/gold/")
         or path.startswith("/api/data/") or path.startswith("/api/compute/tasks")
         or path in ("/api/meta", "/api/health")
     ):
