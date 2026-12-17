@@ -297,13 +297,14 @@ def test_gateway_auth_required_in_production():
     settings.api_key = "unit-test-key"
     try:
         c = TestClient(gateway_app.app)
-        # 读取接口公开（前端 GET 不带 key），写操作才要求 key
+        # 读取接口公开（前端 GET 不带 key）
         assert c.get("/api/macro/overview").status_code != 401
-        # 回测 POST 没有 key 必须 401
-        assert c.post("/api/backtest", json={}).status_code == 401
-        r = c.post("/api/backtest", json={}, headers={"X-API-Key": "unit-test-key"})
-        # 鉴权通过后转发会失败（无真实后端），但绝不能是 401
-        assert r.status_code != 401
+        # 回测是只读计算（提交后轮询结果，不改服务器状态），生产模式公开
+        assert c.post("/api/backtest", json={}).status_code != 401
+        # 真正会改状态的写操作才要求 key
+        assert c.post("/api/macro/refresh", json={}).status_code == 401
+        assert c.post("/api/cache/clear", json={}).status_code == 401
+        assert c.post("/api/macro/refresh", json={}, headers={"X-API-Key": "unit-test-key"}).status_code != 401
         assert c.get("/").status_code == 200, "静态页应无需鉴权"
         # 样式与脚本必须公开，否则浏览器拿到 HTML 却渲染成纯文字
         for asset in ("/macro.css", "/macro.js", "/app.js", "/styles.css"):
