@@ -102,6 +102,30 @@ def test_date_and_capital_inputs():
     assert abs(ratio - 2500.0) < 1e-6  # 净值线性于起始资金
 
 
+def test_empty_end_defaults_to_today():
+    """结束日留空（表单不填 / 空串 / 空白）应回退到今天，而不是 NaT 崩溃。
+
+    前端表单的 end 输入框默认空，`build_call` 会转成 None 传给内核。
+    曾经这里直接 `pd.Timestamp(None).normalize()` 抛
+    AttributeError: 'NaTType' object has no attribute 'normalize'。
+    """
+    prices = pp.make_demo_prices("2018-01-01", "2022-12-31")
+    for end in (None, "", "   "):
+        r = pp.backtest_permanent_portfolio(
+            "2019-01-01", end, 100_000, prices=prices, fee_rate=0.0,
+        )
+        assert len(r.values) > 0, end
+        assert r.values.index[-1] <= prices.index[-1] + pd.Timedelta(days=1), end
+
+    # 空 start 必须给明确错误，不是底层 AttributeError
+    try:
+        pp.backtest_permanent_portfolio("", "2021-12-31", 100_000, prices=prices)
+    except ValueError as e:
+        assert "开始时间" in str(e), str(e)
+    else:
+        raise AssertionError("空 start 应抛 ValueError")
+
+
 # --------------------------------------------------------------------------- #
 # 6. 缺失数据 / 上市时间不同 / 非法参数
 # --------------------------------------------------------------------------- #

@@ -115,6 +115,21 @@ def test_backtest_sync_contract():
     assert "总收益率" in body["summary"]
 
 
+def test_backtest_empty_end_ok():
+    """结束日留空（前端输入框默认空串）必须能跑，不能 NaT 崩溃。"""
+    payload = {
+        "source": "sina", "preset": "cn_etf",
+        "start": "2026-10-31", "end": "",
+        "capital": "1000000", "rebalance": "none",
+        "holdings": [], "offline": True,
+    }
+    r = req("post", "/api/backtest", data=payload)
+    assert r.status == 200, r.text()[:300]
+    body = r.json()
+    assert body.get("ok") is True, body.get("error")
+    assert len(body.get("values", [])) > 0
+
+
 def test_data_freshness_warning():
     """数据末端早于请求结束日时，notes 必须有醒目警告。"""
     payload = {
@@ -139,6 +154,7 @@ CASES = [
     ("new_path_routing", test_new_path_routing),
     ("bad_params_400", test_bad_params_return_400),
     ("backtest_contract", test_backtest_sync_contract),
+    ("backtest_empty_end", test_backtest_empty_end_ok),
     ("data_freshness_warning", test_data_freshness_warning),
 ]
 

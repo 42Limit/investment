@@ -392,7 +392,12 @@ class BacktestResult:
 # 数据准备
 # --------------------------------------------------------------------------- #
 def _to_timestamp(value: Any) -> pd.Timestamp:
+    """把日期入参转成 tz-naive Timestamp；空值/NaT 给出明确错误而不是底层 AttributeError。"""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        raise ValueError("日期不能为空")
     ts = pd.Timestamp(value)
+    if pd.isna(ts):
+        raise ValueError(f"无法识别的日期：{value!r}")
     return ts.tz_localize(None) if ts.tzinfo is not None else ts
 
 
@@ -1708,6 +1713,11 @@ def backtest_permanent_portfolio(
     >>> round(float(r.total_return), 4) == round(r.final_value / 100_000 - 1, 4)
     True
     """
+    # end 留空表示"跑到最新可得数据"，回退到今天；不把它当 NaT 传给下游。
+    if end is None or (isinstance(end, str) and not end.strip()):
+        end = pd.Timestamp.today().normalize()
+    if start is None or (isinstance(start, str) and not start.strip()):
+        raise ValueError("开始时间不能为空")
     start_ts, end_ts = _to_timestamp(start).normalize(), _to_timestamp(end).normalize()
     if end_ts <= start_ts:
         raise ValueError("结束时间必须晚于开始时间")
