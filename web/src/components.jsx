@@ -48,16 +48,27 @@ export function Notes({ id, items, className, style }) {
 }
 
 export function ErrState({ error }) {
+  const status = error && error.status;
+  let title = '无法读取数据';
+  let hint = '请稍后重试，或刷新页面。';
+  if (status === 401) {
+    title = '接口未授权（401）';
+    hint = '网关的配置漏放行了这条路径：页面路径需加入 PUBLIC_PATHS，读取接口需加入 _authorized 的放行前缀。这是部署配置问题，不是本地服务问题。';
+  } else if (status === 404) {
+    title = '接口不存在（404）';
+    hint = '前端请求的路径没有对应后端路由，或网关 ROUTES 未注册该路径。';
+  } else if (status === 502 || status === 503 || status === 504) {
+    title = '后端服务暂不可用（' + status + '）';
+    hint = '网关已放行请求，但后端服务未就绪或返回错误。稍后重试即可。';
+  } else if (!status) {
+    title = '无法连接服务';
+    hint = '网络不通或服务未启动。若在本地直接打开 HTML 文件，浏览器会因跨源限制拒绝请求；请通过网关地址访问。';
+  }
   return (
     <div className="state">
-      <h3>无法读取数据</h3>
+      <h3>{title}</h3>
       <p>{error && error.message ? error.message : String(error || '')}</p>
-      <div className="hint">
-        请确认本地服务已启动：在项目目录运行 <code>python webui_server.py</code>，
-        然后访问 <code>http://127.0.0.1:8765/</code>。
-        <br />
-        若直接用文件方式打开了 HTML，浏览器会因跨源限制拒绝请求。
-      </div>
+      <div className="hint">{hint}</div>
     </div>
   );
 }

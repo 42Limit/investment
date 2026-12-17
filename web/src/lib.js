@@ -8,7 +8,11 @@ export function pad2(n) { return (n < 10 ? '0' : '') + n; }
 export function api(path) {
   return fetch(path, { headers: { Accept: 'application/json' } })
     .then((r) => {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (!r.ok) {
+        const err = new Error('HTTP ' + r.status);
+        err.status = r.status;
+        throw err;
+      }
       return r.json();
     })
     .then((d) => {

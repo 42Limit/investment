@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""一键运行全部自动化测试：内核自检 + 微服务单测 + Playwright 接口/UI。
+"""一键运行全部自动化测试：内核自检 + 微服务单测 + Playwright 接口/UI + 生产鉴权。
 
 运行： python run_all_tests.py
 """
@@ -18,6 +18,7 @@ SUITES = [
     ("微服务单测（21）", SERVER / "test_microservices.py", SERVER),
     ("Playwright 接口（10）", SERVER / "e2e" / "test_api_playwright.py", SERVER),
     ("Playwright UI（12）", SERVER / "e2e" / "test_ui_playwright.py", SERVER),
+    ("生产鉴权（24）", SERVER / "test_production_auth.py", SERVER),
 ]
 
 
@@ -32,7 +33,7 @@ def main() -> int:
     if failed:
         print(f"失败套件：{'、'.join(failed)}")
         return 1
-    print("全部 4 套测试通过")
+    print(f"全部 {len(SUITES)} 套测试通过")
     return 0
 
 
